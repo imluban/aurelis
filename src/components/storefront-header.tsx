@@ -666,7 +666,7 @@ export default function StorefrontHeader() {
                     <Link
                       href="/checkout"
                       onClick={closeAll}
-                      className="mt-4 flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#470d20] px-6 py-3 font-mono text-[10px] tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f]"
+                      className="mt-4 flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#470d20] px-6 py-3 font-mono text-[10px] tracking-[0.15em] !text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f]"
                     >
                       Proceed to checkout
                       <ArrowRight size={15} />
