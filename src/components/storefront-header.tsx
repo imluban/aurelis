@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -242,420 +243,452 @@ export default function StorefrontHeader() {
         </div>
 
         {/* DESKTOP DISCOVER DROPDOWN */}
-        {menuOpen && (
-          <div className="absolute top-[calc(100%+12px)] right-0 left-0 hidden overflow-hidden rounded-[26px] border border-[#d2bea5]/25 bg-[#470d20] text-[#f1e8d8] shadow-[0_20px_60px_rgba(35,5,15,0.3)] lg:block">
-            <div className="mx-auto grid max-w-[1600px] grid-cols-[1.4fr_0.8fr] gap-16 px-16 py-12">
-              <div>
-                <div className="mb-9 flex items-end justify-between gap-6">
-                  <div>
-                    <p className="font-mono text-[9px] tracking-[0.2em] text-[#b9a58a]">
-                      THE AURELIS DIRECTORY
-                    </p>
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -5 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              className="absolute top-[calc(100%+12px)] right-0 left-0 hidden overflow-hidden rounded-[26px] border border-[#d2bea5]/25 bg-[#470d20] text-[#f1e8d8] shadow-[0_20px_60px_rgba(35,5,15,0.3)] lg:block"
+            >
+              <div className="mx-auto grid max-w-[1600px] grid-cols-[1.4fr_0.8fr] gap-16 px-16 py-12">
+                <div>
+                  <div className="mb-9 flex items-end justify-between gap-6">
+                    <div>
+                      <p className="font-mono text-[9px] tracking-[0.2em] text-[#b9a58a]">
+                        THE AURELIS DIRECTORY
+                      </p>
 
-                    <h2 className="mt-3 font-serif text-4xl text-[#f1e8d8]">
-                      Explore our world.
-                    </h2>
+                      <h2 className="mt-3 font-serif text-4xl text-[#f1e8d8]">
+                        Explore our world.
+                      </h2>
+                    </div>
+
+                    <Link
+                      href="/shop"
+                      onClick={closeAll}
+                      className="mb-1 flex shrink-0 items-center gap-2 text-[9px] tracking-[0.15em] text-[#d2bea5] uppercase transition-colors hover:text-white"
+                    >
+                      View all products
+                      <ArrowUpRight size={15} />
+                    </Link>
                   </div>
 
-                  <Link
-                    href="/shop"
-                    onClick={closeAll}
-                    className="mb-1 flex shrink-0 items-center gap-2 text-[9px] tracking-[0.15em] text-[#d2bea5] uppercase transition-colors hover:text-white"
-                  >
-                    View all products
-                    <ArrowUpRight size={15} />
-                  </Link>
+                  <div className="grid grid-cols-2 gap-x-10">
+                    {categories.map((category) => (
+                      <Link
+                        key={category.number}
+                        href={category.href}
+                        onClick={closeAll}
+                        className="group flex items-start gap-4 border-t border-white/15 py-5"
+                      >
+                        <span className="pt-1 font-mono text-[9px] text-[#b9a58a]">
+                          {category.number}
+                        </span>
+
+                        <div>
+                          <h3 className="font-serif text-xl text-[#f1e8d8] transition-colors group-hover:text-[#d2bea5]">
+                            {category.label}
+                          </h3>
+
+                          <p className="mt-1 text-xs text-[#d0bdb5]">
+                            {category.description}
+                          </p>
+                        </div>
+
+                        <ArrowUpRight
+                          size={15}
+                          className="ml-auto shrink-0 text-[#b9a58a] opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100"
+                        />
+                      </Link>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-x-10">
-                  {categories.map((category) => (
+                {/* FEATURED EDITORIAL PANEL */}
+                <div className="relative flex min-h-[330px] flex-col justify-end overflow-hidden rounded-[22px] bg-[#350817] p-8">
+                  <div
+                    className="absolute inset-0 bg-cover bg-center opacity-55 transition-transform duration-700 hover:scale-105"
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(0deg,rgba(35,5,15,.95), rgba(71,13,32,.15) 85%), url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1000&q=85')",
+                    }}
+                  />
+
+                  <div className="relative z-10">
+                    <p className="font-mono text-[9px] tracking-[0.2em] text-[#d2bea5]">
+                      THE AURELIS EXPERIENCE
+                    </p>
+
+                    <h3 className="mt-3 max-w-[300px] font-serif text-4xl leading-tight text-[#f1e8d8]">
+                      Beyond Ordinary,
+                      <span className="block italic text-[#d2bea5]">
+                        Within Reach.
+                      </span>
+                    </h3>
+
                     <Link
-                      key={category.number}
-                      href={category.href}
+                      href="/about"
                       onClick={closeAll}
-                      className="group flex items-start gap-4 border-t border-white/15 py-5"
+                      className="mt-6 inline-flex items-center gap-3 border-b border-[#d2bea5]/60 pb-2 text-[9px] tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:text-white"
                     >
-                      <span className="pt-1 font-mono text-[9px] text-[#b9a58a]">
+                      Discover our story
+                      <ArrowRight size={14} />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* MOBILE DISCOVER DROPDOWN */}
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -5 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              className="absolute top-[calc(100%+12px)] right-0 left-0 max-h-[calc(100vh-100px)] overflow-y-auto rounded-[22px] border border-[#d2bea5]/25 bg-[#470d20] px-6 py-8 text-[#f1e8d8] shadow-[0_20px_60px_rgba(35,5,15,0.3)] lg:hidden"
+            >
+              <div className="mb-7">
+                <p className="font-mono text-[9px] tracking-[0.2em] text-[#b9a58a]">
+                  THE AURELIS DIRECTORY
+                </p>
+
+                <h2 className="mt-3 font-serif text-3xl text-[#f1e8d8]">
+                  Explore our world.
+                </h2>
+              </div>
+
+              <nav className="flex flex-col">
+                {categories.map((category) => (
+                  <Link
+                    key={category.number}
+                    href={category.href}
+                    onClick={closeAll}
+                    className="group flex items-center justify-between border-t border-white/15 py-5"
+                  >
+                    <div className="flex items-center gap-4">
+                      <span className="font-mono text-[9px] text-[#b9a58a]">
                         {category.number}
                       </span>
 
-                      <div>
-                        <h3 className="font-serif text-xl text-[#f1e8d8] transition-colors group-hover:text-[#d2bea5]">
-                          {category.label}
-                        </h3>
+                      <span className="font-serif text-xl text-[#f1e8d8] transition-colors group-hover:text-[#d2bea5]">
+                        {category.label}
+                      </span>
+                    </div>
 
-                        <p className="mt-1 text-xs text-[#d0bdb5]">
-                          {category.description}
-                        </p>
-                      </div>
+                    <ArrowUpRight size={17} className="text-[#b9a58a]" />
+                  </Link>
+                ))}
+              </nav>
 
-                      <ArrowUpRight
-                        size={15}
-                        className="ml-auto shrink-0 text-[#b9a58a] opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100"
-                      />
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <Link
+                  href="/collections"
+                  onClick={closeAll}
+                  className="rounded-full border border-white/25 px-4 py-4 text-center text-[9px] tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#f1e8d8] hover:text-[#470d20]"
+                >
+                  Collections
+                </Link>
+
+                <Link
+                  href="/about"
+                  onClick={closeAll}
+                  className="rounded-full border border-white/25 px-4 py-4 text-center text-[9px] tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#f1e8d8] hover:text-[#470d20]"
+                >
+                  Our Story
+                </Link>
+              </div>
+
+              <p className="mt-8 font-mono text-[8px] tracking-[0.16em] text-[#b9a58a]">
+                BEYOND ORDINARY, WITHIN REACH.
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* SEARCH DROPDOWN */}
+        <AnimatePresence>
+          {searchOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -5 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              className="absolute top-[calc(100%+12px)] right-0 left-0 overflow-hidden rounded-[26px] border border-[#d2bea5]/40 bg-[#f1e8d8] text-[#470d20] shadow-[0_20px_60px_rgba(35,5,15,0.25)]"
+            >
+              <div className="mx-auto max-w-[1000px] px-6 py-8 sm:px-10 sm:py-10">
+                <div className="mb-7 flex items-center justify-between gap-5">
+                  <div>
+                    <p className="font-mono text-[9px] tracking-[0.2em] text-[#80645b]">
+                      AURELIS SEARCH
+                    </p>
+
+                    <h2 className="mt-2 font-serif text-3xl text-[#470d20] sm:text-4xl">
+                      What are you looking for?
+                    </h2>
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-label="Close search"
+                    onClick={() => setSearchOpen(false)}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#470d20]/20 text-[#470d20] transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8]"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                <form
+                  action="/shop"
+                  method="GET"
+                  className="flex min-h-[62px] items-center gap-3 rounded-xl border-b-2 border-[#470d20] bg-white/35 px-4 transition-colors focus-within:border-[#64152f] focus-within:bg-white/60 sm:px-6"
+                >
+                  <Search size={20} className="shrink-0 text-[#470d20]" />
+
+                  <input
+                    type="text"
+                    name="q"
+                    autoFocus
+                    placeholder="Search products, categories, collections..."
+                    className="h-[60px] min-w-0 flex-1 border-0 bg-transparent text-sm text-[#470d20] outline-none ring-0 placeholder:text-[#80645b] focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none sm:text-base"
+                  />
+
+                  <button
+                    type="submit"
+                    className="flex shrink-0 items-center gap-2 rounded-full bg-[#470d20] px-4 py-3 text-[9px] font-semibold tracking-[0.13em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f] sm:px-6"
+                  >
+                    Search
+                    <ArrowUpRight size={15} />
+                  </button>
+                </form>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <span className="font-mono text-[8px] tracking-[0.15em] text-[#80645b]">
+                    EXPLORE
+                  </span>
+
+                  {["Fashion", "Electronics", "Home", "Beauty"].map((term) => (
+                    <Link
+                      key={term}
+                      href={`/shop?q=${encodeURIComponent(term)}`}
+                      onClick={closeAll}
+                      className="rounded-full border border-[#470d20]/15 px-4 py-2 text-[10px] text-[#470d20] transition-colors hover:border-[#470d20] hover:bg-[#470d20] hover:text-[#f1e8d8]"
+                    >
+                      {term}
                     </Link>
                   ))}
                 </div>
               </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-              {/* FEATURED EDITORIAL PANEL */}
-              <div className="relative flex min-h-[330px] flex-col justify-end overflow-hidden rounded-[22px] bg-[#350817] p-8">
-                <div
-                  className="absolute inset-0 bg-cover bg-center opacity-55 transition-transform duration-700 hover:scale-105"
-                  style={{
-                    backgroundImage:
-                      "linear-gradient(0deg,rgba(35,5,15,.95), rgba(71,13,32,.15) 85%), url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1000&q=85')",
-                  }}
-                />
-
-                <div className="relative z-10">
-                  <p className="font-mono text-[9px] tracking-[0.2em] text-[#d2bea5]">
-                    THE AURELIS EXPERIENCE
-                  </p>
-
-                  <h3 className="mt-3 max-w-[300px] font-serif text-4xl leading-tight text-[#f1e8d8]">
-                    Beyond Ordinary,
-                    <span className="block italic text-[#d2bea5]">
-                      Within Reach.
-                    </span>
-                  </h3>
-
-                  <Link
-                    href="/about"
-                    onClick={closeAll}
-                    className="mt-6 inline-flex items-center gap-3 border-b border-[#d2bea5]/60 pb-2 text-[9px] tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:text-white"
-                  >
-                    Discover our story
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* MOBILE DISCOVER DROPDOWN */}
-        {menuOpen && (
-          <div className="absolute top-[calc(100%+12px)] right-0 left-0 max-h-[calc(100vh-100px)] overflow-y-auto rounded-[22px] border border-[#d2bea5]/25 bg-[#470d20] px-6 py-8 text-[#f1e8d8] shadow-[0_20px_60px_rgba(35,5,15,0.3)] lg:hidden">
-            <div className="mb-7">
-              <p className="font-mono text-[9px] tracking-[0.2em] text-[#b9a58a]">
-                THE AURELIS DIRECTORY
-              </p>
-
-              <h2 className="mt-3 font-serif text-3xl text-[#f1e8d8]">
-                Explore our world.
-              </h2>
-            </div>
-
-            <nav className="flex flex-col">
-              {categories.map((category) => (
-                <Link
-                  key={category.number}
-                  href={category.href}
-                  onClick={closeAll}
-                  className="group flex items-center justify-between border-t border-white/15 py-5"
-                >
-                  <div className="flex items-center gap-4">
-                    <span className="font-mono text-[9px] text-[#b9a58a]">
-                      {category.number}
-                    </span>
-
-                    <span className="font-serif text-xl text-[#f1e8d8] transition-colors group-hover:text-[#d2bea5]">
-                      {category.label}
-                    </span>
-                  </div>
-
-                  <ArrowUpRight size={17} className="text-[#b9a58a]" />
-                </Link>
-              ))}
-            </nav>
-
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <Link
-                href="/collections"
-                onClick={closeAll}
-                className="rounded-full border border-white/25 px-4 py-4 text-center text-[9px] tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#f1e8d8] hover:text-[#470d20]"
-              >
-                Collections
-              </Link>
-
-              <Link
-                href="/about"
-                onClick={closeAll}
-                className="rounded-full border border-white/25 px-4 py-4 text-center text-[9px] tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#f1e8d8] hover:text-[#470d20]"
-              >
-                Our Story
-              </Link>
-            </div>
-
-            <p className="mt-8 font-mono text-[8px] tracking-[0.16em] text-[#b9a58a]">
-              BEYOND ORDINARY, WITHIN REACH.
-            </p>
-          </div>
-        )}
-
-        {/* SEARCH DROPDOWN */}
-        {searchOpen && (
-          <div className="absolute top-[calc(100%+12px)] right-0 left-0 overflow-hidden rounded-[26px] border border-[#d2bea5]/40 bg-[#f1e8d8] text-[#470d20] shadow-[0_20px_60px_rgba(35,5,15,0.25)]">
-            <div className="mx-auto max-w-[1000px] px-6 py-8 sm:px-10 sm:py-10">
-              <div className="mb-7 flex items-center justify-between gap-5">
+        {/* SHOPPING BAG DROPDOWN */}
+        <AnimatePresence>
+          {bagOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -5 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              className="absolute top-[calc(100%+12px)] right-0 flex h-[calc(100dvh-100px)] max-h-[680px] w-[min(440px,calc(100vw-32px))] flex-col overflow-hidden rounded-[26px] border border-[#d2bea5]/40 bg-[#f1e8d8] text-[#470d20] shadow-[0_20px_60px_rgba(35,5,15,0.3)]"
+            >
+              {/* DROPDOWN HEADER */}
+              <div className="flex shrink-0 items-center justify-between border-b border-[#470d20]/15 px-6 py-5">
                 <div>
-                  <p className="font-mono text-[9px] tracking-[0.2em] text-[#80645b]">
-                    AURELIS SEARCH
+                  <p className="font-mono text-[9px] tracking-[0.18em] text-[#80645b]">
+                    YOUR SELECTION
                   </p>
 
-                  <h2 className="mt-2 font-serif text-3xl text-[#470d20] sm:text-4xl">
-                    What are you looking for?
+                  <h2 className="mt-1 font-serif text-2xl text-[#470d20]">
+                    Shopping bag
+                    <span className="ml-2 font-sans text-sm text-[#80645b]">
+                      ({itemCount})
+                    </span>
                   </h2>
                 </div>
 
                 <button
                   type="button"
-                  aria-label="Close search"
-                  onClick={() => setSearchOpen(false)}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#470d20]/20 text-[#470d20] transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8]"
+                  aria-label="Close shopping bag"
+                  onClick={() => setBagOpen(false)}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[#470d20]/20 text-[#470d20] transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8]"
                 >
-                  <X size={18} />
+                  <X size={17} />
                 </button>
               </div>
 
-              <form
-                action="/shop"
-                method="GET"
-                className="flex min-h-[62px] items-center gap-3 rounded-xl border-b-2 border-[#470d20] bg-white/35 px-4 transition-colors focus-within:border-[#64152f] focus-within:bg-white/60 sm:px-6"
-              >
-                <Search size={20} className="shrink-0 text-[#470d20]" />
-
-                <input
-                  type="text"
-                  name="q"
-                  autoFocus
-                  placeholder="Search products, categories, collections..."
-                  className="h-[60px] min-w-0 flex-1 border-0 bg-transparent text-sm text-[#470d20] outline-none ring-0 placeholder:text-[#80645b] focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none sm:text-base"
-                />
-
-                <button
-                  type="submit"
-                  className="flex shrink-0 items-center gap-2 rounded-full bg-[#470d20] px-4 py-3 text-[9px] font-semibold tracking-[0.13em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f] sm:px-6"
-                >
-                  Search
-                  <ArrowUpRight size={15} />
-                </button>
-              </form>
-
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <span className="font-mono text-[8px] tracking-[0.15em] text-[#80645b]">
-                  EXPLORE
-                </span>
-
-                {["Fashion", "Electronics", "Home", "Beauty"].map((term) => (
-                  <Link
-                    key={term}
-                    href={`/shop?q=${encodeURIComponent(term)}`}
-                    onClick={closeAll}
-                    className="rounded-full border border-[#470d20]/15 px-4 py-2 text-[10px] text-[#470d20] transition-colors hover:border-[#470d20] hover:bg-[#470d20] hover:text-[#f1e8d8]"
-                  >
-                    {term}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* SHOPPING BAG DROPDOWN */}
-        {bagOpen && (
-          <div className="absolute top-[calc(100%+12px)] right-0 flex max-h-[calc(100vh-100px)] w-[min(440px,calc(100vw-32px))] flex-col overflow-hidden rounded-[26px] border border-[#d2bea5]/40 bg-[#f1e8d8] text-[#470d20] shadow-[0_20px_60px_rgba(35,5,15,0.3)]">
-            {/* DROPDOWN HEADER */}
-            <div className="flex shrink-0 items-center justify-between border-b border-[#470d20]/15 px-6 py-5">
-              <div>
-                <p className="font-mono text-[9px] tracking-[0.18em] text-[#80645b]">
-                  YOUR SELECTION
-                </p>
-
-                <h2 className="mt-1 font-serif text-2xl text-[#470d20]">
-                  Shopping bag
-                  <span className="ml-2 font-sans text-sm text-[#80645b]">
-                    ({itemCount})
-                  </span>
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                aria-label="Close shopping bag"
-                onClick={() => setBagOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#470d20]/20 text-[#470d20] transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8]"
-              >
-                <X size={17} />
-              </button>
-            </div>
-
-            {/* EMPTY BAG */}
-            {items.length === 0 ? (
-              <div className="flex min-h-[330px] flex-col items-center justify-center px-7 py-10 text-center">
-                <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-[#470d20]/20">
-                  <ShoppingBag
-                    size={24}
-                    strokeWidth={1}
-                    className="text-[#470d20]"
-                  />
-                </div>
-
-                <p className="font-mono text-[9px] tracking-[0.2em] text-[#80645b]">
-                  A FRESH START
-                </p>
-
-                <h3 className="mt-3 font-serif text-2xl text-[#470d20]">
-                  Your bag is empty.
-                </h3>
-
-                <p className="mt-3 max-w-[270px] text-sm leading-7 text-[#62534d]">
-                  There is something wonderful waiting to be discovered. Find
-                  pieces that feel like they belong to you.
-                </p>
-
-                <Link
-                  href="/shop"
-                  onClick={closeAll}
-                  className="mt-7 inline-flex min-h-[48px] items-center justify-center gap-4 rounded-full bg-[#470d20] px-7 py-3 text-[10px] font-semibold tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f]"
-                >
-                  Explore the Shop
-                  <ArrowRight size={15} />
-                </Link>
-              </div>
-            ) : (
-              <>
-                {/* CART ITEMS */}
-                <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-                  <div className="space-y-5">
-                    {items.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex gap-4 border-b border-[#470d20]/15 pb-5"
-                      >
-                        <Link
-                          href={`/products/${item.slug}`}
-                          onClick={closeAll}
-                          className="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-[#e8dece]"
-                        >
-                          <img
-                            src={item.image}
-                            alt={item.name}
-                            className="h-full w-full object-cover"
-                          />
-                        </Link>
-
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <div className="flex items-start justify-between gap-3">
-                            <Link
-                              href={`/products/${item.slug}`}
-                              onClick={closeAll}
-                              className="font-serif text-lg leading-tight hover:underline"
-                            >
-                              {item.name}
-                            </Link>
-
-                            <button
-                              type="button"
-                              aria-label={`Remove ${item.name} from bag`}
-                              onClick={() => removeItem(item.id)}
-                              className="shrink-0 text-[#80645b] transition-colors hover:text-red-800"
-                            >
-                              <X size={16} />
-                            </button>
-                          </div>
-
-                          <p className="mt-2 text-sm font-semibold">
-                            {formatPrice(item.price)}
-                          </p>
-
-                          <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-                            {/* QUANTITY CONTROLS */}
-                            <div className="flex h-8 items-center rounded-full border border-[#470d20]/25">
-                              <button
-                                type="button"
-                                aria-label={`Decrease ${item.name} quantity`}
-                                disabled={item.quantity <= 1}
-                                onClick={() =>
-                                  updateQuantity(item.id, item.quantity - 1)
-                                }
-                                className="flex h-full w-8 items-center justify-center rounded-l-full transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:opacity-30"
-                              >
-                                <Minus size={12} />
-                              </button>
-
-                              <span className="w-7 text-center text-xs tabular-nums">
-                                {item.quantity}
-                              </span>
-
-                              <button
-                                type="button"
-                                aria-label={`Increase ${item.name} quantity`}
-                                disabled={item.quantity >= 10}
-                                onClick={() =>
-                                  updateQuantity(item.id, item.quantity + 1)
-                                }
-                                className="flex h-full w-8 items-center justify-center rounded-r-full transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:opacity-30"
-                              >
-                                <Plus size={12} />
-                              </button>
-                            </div>
-
-                            <span className="text-xs font-semibold">
-                              {formatPrice(item.price * item.quantity)}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* SUBTOTAL AND CHECKOUT */}
-                <div className="shrink-0 border-t border-[#470d20]/20 px-6 py-5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] tracking-[0.14em]">
-                      SUBTOTAL
-                    </span>
-
-                    <span className="text-lg font-semibold">
-                      {formatPrice(subtotal)}
-                    </span>
+              {/* EMPTY BAG */}
+              {items.length === 0 ? (
+                <div className="flex min-h-[330px] flex-col items-center justify-center px-7 py-10 text-center">
+                  <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-[#470d20]/20">
+                    <ShoppingBag
+                      size={24}
+                      strokeWidth={1}
+                      className="text-[#470d20]"
+                    />
                   </div>
 
-                  <p className="mt-2 text-xs text-[#80645b]">
-                    Delivery charges are calculated at checkout.
+                  <p className="font-mono text-[9px] tracking-[0.2em] text-[#80645b]">
+                    A FRESH START
                   </p>
 
-                  <button
-                    type="button"
-                    disabled
-                    className="mt-4 flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#470d20] px-6 py-3 font-mono text-[10px] tracking-[0.15em] text-[#f1e8d8] uppercase opacity-70"
-                  >
-                    Checkout — coming next
-                    <ArrowRight size={15} />
-                  </button>
+                  <h3 className="mt-3 font-serif text-2xl text-[#470d20]">
+                    Your bag is empty.
+                  </h3>
+
+                  <p className="mt-3 max-w-[270px] text-sm leading-7 text-[#62534d]">
+                    There is something wonderful waiting to be discovered. Find
+                    pieces that feel like they belong to you.
+                  </p>
 
                   <Link
                     href="/shop"
                     onClick={closeAll}
-                    className="mt-4 block text-center font-mono text-[9px] tracking-[0.13em] text-[#80645b] underline underline-offset-4 transition-colors hover:text-[#470d20]"
+                    className="mt-7 inline-flex min-h-[48px] items-center justify-center gap-4 rounded-full bg-[#470d20] px-7 py-3 text-[10px] font-semibold tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f]"
                   >
-                    CONTINUE SHOPPING
+                    Explore the Shop
+                    <ArrowRight size={15} />
                   </Link>
                 </div>
-              </>
-            )}
+              ) : (
+                <>
+                  {/* CART ITEMS */}
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y px-5 py-5">
+                    <div className="space-y-5">
+                      {items.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex gap-4 border-b border-[#470d20]/15 pb-5"
+                        >
+                          <Link
+                            href={`/products/${item.slug}`}
+                            onClick={closeAll}
+                            className="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-[#e8dece]"
+                          >
+                            <img
+                              src={item.image}
+                              alt={item.name}
+                              className="h-full w-full object-cover"
+                            />
+                          </Link>
 
-            {/* DROPDOWN FOOTER */}
-            <div className="shrink-0 border-t border-[#470d20]/15 px-6 py-3">
-              <p className="text-center font-mono text-[8px] tracking-[0.16em] text-[#80645b]">
-                BEYOND ORDINARY, WITHIN REACH.
-              </p>
-            </div>
-          </div>
-        )}
+                          <div className="flex min-w-0 flex-1 flex-col">
+                            <div className="flex items-start justify-between gap-3">
+                              <Link
+                                href={`/products/${item.slug}`}
+                                onClick={closeAll}
+                                className="font-serif text-lg leading-tight hover:underline"
+                              >
+                                {item.name}
+                              </Link>
+
+                              <button
+                                type="button"
+                                aria-label={`Remove ${item.name} from bag`}
+                                onClick={() => removeItem(item.id)}
+                                className="shrink-0 text-[#80645b] transition-colors hover:text-red-800"
+                              >
+                                <X size={16} />
+                              </button>
+                            </div>
+
+                            <p className="mt-2 text-sm font-semibold">
+                              {formatPrice(item.price)}
+                            </p>
+
+                            <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+                              {/* QUANTITY CONTROLS */}
+                              <div className="flex h-8 items-center rounded-full border border-[#470d20]/25">
+                                <button
+                                  type="button"
+                                  aria-label={`Decrease ${item.name} quantity`}
+                                  disabled={item.quantity <= 1}
+                                  onClick={() =>
+                                    updateQuantity(item.id, item.quantity - 1)
+                                  }
+                                  className="flex h-full w-8 items-center justify-center rounded-l-full transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:opacity-30"
+                                >
+                                  <Minus size={12} />
+                                </button>
+
+                                <span className="w-7 text-center text-xs tabular-nums">
+                                  {item.quantity}
+                                </span>
+
+                                <button
+                                  type="button"
+                                  aria-label={`Increase ${item.name} quantity`}
+                                  disabled={item.quantity >= 10}
+                                  onClick={() =>
+                                    updateQuantity(item.id, item.quantity + 1)
+                                  }
+                                  className="flex h-full w-8 items-center justify-center rounded-r-full transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:opacity-30"
+                                >
+                                  <Plus size={12} />
+                                </button>
+                              </div>
+
+                              <span className="text-xs font-semibold">
+                                {formatPrice(item.price * item.quantity)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* SUBTOTAL AND CHECKOUT */}
+                  <div className="shrink-0 border-t border-[#470d20]/20 px-6 py-5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[10px] tracking-[0.14em]">
+                        SUBTOTAL
+                      </span>
+
+                      <span className="text-lg font-semibold">
+                        {formatPrice(subtotal)}
+                      </span>
+                    </div>
+
+                    <p className="mt-2 text-xs text-[#80645b]">
+                      Delivery charges are calculated at checkout.
+                    </p>
+
+                    <Link
+                      href="/checkout"
+                      onClick={closeAll}
+                      className="mt-4 flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#470d20] px-6 py-3 font-mono text-[10px] tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f]"
+                    >
+                      Proceed to checkout
+                      <ArrowRight size={15} />
+                    </Link>
+
+                    <Link
+                      href="/shop"
+                      onClick={closeAll}
+                      className="mt-4 block text-center font-mono text-[9px] tracking-[0.13em] text-[#80645b] underline underline-offset-4 transition-colors hover:text-[#470d20]"
+                    >
+                      CONTINUE SHOPPING
+                    </Link>
+                  </div>
+                </>
+              )}
+
+              {/* DROPDOWN FOOTER */}
+              <div className="shrink-0 border-t border-[#470d20]/15 px-6 py-3">
+                <p className="text-center font-mono text-[8px] tracking-[0.16em] text-[#80645b]">
+                  BEYOND ORDINARY, WITHIN REACH.
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
     </>
   );
