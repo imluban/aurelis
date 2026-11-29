@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { useCart } from "@/components/cart-provider";
 import { formatPrice } from "@/lib/products";
 import {
@@ -16,7 +17,6 @@ import {
   ShoppingBag,
   X,
 } from "lucide-react";
-import Image from "next/image";
 
 const categories = [
   {
@@ -53,6 +53,9 @@ const categories = [
 
 export default function StorefrontHeader() {
   const pathname = usePathname();
+
+  const headerRef = useRef<HTMLElement>(null);
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
@@ -65,6 +68,26 @@ export default function StorefrontHeader() {
     (total, item) => total + item.price * item.quantity,
     0,
   );
+
+  // Close Discover when clicking or tapping outside the header.
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function handleOutsideClick(event: PointerEvent) {
+      if (
+        headerRef.current &&
+        !headerRef.current.contains(event.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideClick);
+    };
+  }, [menuOpen]);
 
   function closeAll() {
     setMenuOpen(false);
@@ -89,7 +112,10 @@ export default function StorefrontHeader() {
 
   return (
     <>
-      <header className="fixed top-3 left-1/2 z-50 w-[calc(100%-100px)] max-w-[1160px] -translate-x-1/2 rounded-full border border-[#d2bea5]/55 bg-[#f1e8d8]/85 text-[#470d20] shadow-[0_12px_45px_rgba(35,5,15,0.18)] backdrop-blur-2xl">
+      <header
+        ref={headerRef}
+        className="fixed top-3 left-1/2 z-50 w-[calc(100%-100px)] max-w-[1160px] -translate-x-1/2 rounded-full border border-[#d2bea5]/55 bg-[#f1e8d8]/85 text-[#470d20] shadow-[0_12px_45px_rgba(35,5,15,0.18)] backdrop-blur-2xl"
+      >
         {/* MAIN NAVIGATION */}
         <div className="mx-auto flex h-[62px] items-center justify-between rounded-full px-3 sm:px-5 lg:px-7">
           {/* DESKTOP LINKS */}
@@ -215,7 +241,7 @@ export default function StorefrontHeader() {
 
         {/* DESKTOP MEGA MENU */}
         {menuOpen && (
-          <div className="absolute top-full right-0 left-0 hidden border-t border-white/10 bg-[#470d20] text-[#f1e8d8] shadow-2xl lg:block">
+          <div className="absolute top-[calc(100%+12px)] right-0 left-0 hidden overflow-hidden rounded-[26px] border border-[#d2bea5]/25 bg-[#470d20] text-[#f1e8d8] shadow-[0_20px_60px_rgba(35,5,15,0.3)] lg:block">
             <div className="mx-auto grid max-w-[1600px] grid-cols-[1.4fr_0.8fr] gap-16 px-16 py-12">
               <div>
                 <div className="mb-9 flex items-end justify-between gap-6">
@@ -308,7 +334,7 @@ export default function StorefrontHeader() {
 
         {/* MOBILE MENU */}
         {menuOpen && (
-          <div className="absolute top-full right-0 left-0 max-h-[calc(100vh-78px)] overflow-y-auto border-t border-white/10 bg-[#470d20] px-6 py-8 text-[#f1e8d8] shadow-2xl lg:hidden">
+          <div className="absolute top-[calc(100%+12px)] right-0 left-0 max-h-[calc(100vh-100px)] overflow-y-auto rounded-[22px] border border-[#d2bea5]/25 bg-[#470d20] px-6 py-8 text-[#f1e8d8] shadow-[0_20px_60px_rgba(35,5,15,0.3)] lg:hidden">
             <div className="mb-7">
               <p className="font-mono text-[9px] tracking-[0.2em] text-[#b9a58a]">
                 THE AURELIS DIRECTORY
