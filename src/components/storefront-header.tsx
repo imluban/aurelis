@@ -571,9 +571,12 @@ export default function StorefrontHeader() {
                             onClick={closeAll}
                             className="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-[#e8dece]"
                           >
-                            <img
+                            <Image
                               src={item.image}
                               alt={item.name}
+                              width={80}
+                              height={96}
+                              unoptimized
                               className="h-full w-full object-cover"
                             />
                           </Link>
