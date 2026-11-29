@@ -54,11 +54,11 @@ const categories = [
 export default function StorefrontHeader() {
   const pathname = usePathname();
 
-  const headerRef = useRef<HTMLElement>(null);
-
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
+
+  const headerRef = useRef<HTMLElement>(null);
 
   const { items, updateQuantity, removeItem } = useCart();
 
@@ -68,26 +68,6 @@ export default function StorefrontHeader() {
     (total, item) => total + item.price * item.quantity,
     0,
   );
-
-  // Close Discover when clicking or tapping outside the header.
-  useEffect(() => {
-    if (!menuOpen) return;
-
-    function handleOutsideClick(event: PointerEvent) {
-      if (
-        headerRef.current &&
-        !headerRef.current.contains(event.target as Node)
-      ) {
-        setMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("pointerdown", handleOutsideClick);
-
-    return () => {
-      document.removeEventListener("pointerdown", handleOutsideClick);
-    };
-  }, [menuOpen]);
 
   function closeAll() {
     setMenuOpen(false);
@@ -100,6 +80,26 @@ export default function StorefrontHeader() {
     setSearchOpen(panel === "search" ? !searchOpen : false);
     setBagOpen(panel === "bag" ? !bagOpen : false);
   }
+
+  // Close any open dropdown when clicking outside the navbar.
+  useEffect(() => {
+    if (!menuOpen && !searchOpen && !bagOpen) return;
+
+    function handleOutsideClick(event: PointerEvent) {
+      if (
+        headerRef.current &&
+        !headerRef.current.contains(event.target as Node)
+      ) {
+        closeAll();
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideClick);
+    };
+  }, [menuOpen, searchOpen, bagOpen]);
 
   const navItemClass =
     "relative flex h-9 w-full appearance-none items-center justify-center rounded-full border border-transparent bg-transparent p-0 font-sans text-[10px] font-bold leading-none tracking-[0.12em] uppercase text-[#470d20] no-underline shadow-none outline-none transition-colors duration-200 hover:border-[#470d20]/15 hover:bg-[#470d20]/[0.07] hover:text-[#9b6b70] focus-visible:outline-none";
@@ -134,7 +134,7 @@ export default function StorefrontHeader() {
               <span>Discover</span>
               <ChevronDown
                 size={12}
-                className={`absolute right-3 pointer-events-none transition-transform duration-300 ${
+                className={`pointer-events-none absolute right-3 transition-transform duration-300 ${
                   menuOpen ? "rotate-180" : ""
                 }`}
               />
@@ -142,6 +142,7 @@ export default function StorefrontHeader() {
 
             <Link
               href="/collections"
+              onClick={closeAll}
               className={navItemClass}
               style={pathname === "/collections" ? activeNavStyle : undefined}
             >
@@ -150,6 +151,7 @@ export default function StorefrontHeader() {
 
             <Link
               href="/about"
+              onClick={closeAll}
               className={navItemClass}
               style={pathname === "/about" ? activeNavStyle : undefined}
             >
@@ -177,7 +179,7 @@ export default function StorefrontHeader() {
             href="/"
             onClick={closeAll}
             aria-label="AURELIS homepage"
-            className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center"
+            className="absolute left-1/2 flex -translate-x-1/2 items-center justify-center"
           >
             <Image
               src="/aurelis-logo.png"
@@ -191,7 +193,7 @@ export default function StorefrontHeader() {
 
           {/* ACTION ICONS */}
           <div className="ml-auto flex items-center gap-2">
-            {/* SEARCH */}
+            {/* SEARCH BUTTON */}
             <button
               type="button"
               aria-label="Open search"
@@ -211,7 +213,7 @@ export default function StorefrontHeader() {
               <Search size={18} strokeWidth={1.7} />
             </button>
 
-            {/* SHOPPING BAG */}
+            {/* SHOPPING BAG BUTTON */}
             <button
               type="button"
               aria-label={`Open shopping bag, ${itemCount} items`}
@@ -239,7 +241,7 @@ export default function StorefrontHeader() {
           </div>
         </div>
 
-        {/* DESKTOP MEGA MENU */}
+        {/* DESKTOP DISCOVER DROPDOWN */}
         {menuOpen && (
           <div className="absolute top-[calc(100%+12px)] right-0 left-0 hidden overflow-hidden rounded-[26px] border border-[#d2bea5]/25 bg-[#470d20] text-[#f1e8d8] shadow-[0_20px_60px_rgba(35,5,15,0.3)] lg:block">
             <div className="mx-auto grid max-w-[1600px] grid-cols-[1.4fr_0.8fr] gap-16 px-16 py-12">
@@ -297,7 +299,7 @@ export default function StorefrontHeader() {
               </div>
 
               {/* FEATURED EDITORIAL PANEL */}
-              <div className="relative flex min-h-[330px] flex-col justify-end overflow-hidden bg-[#350817] p-8">
+              <div className="relative flex min-h-[330px] flex-col justify-end overflow-hidden rounded-[22px] bg-[#350817] p-8">
                 <div
                   className="absolute inset-0 bg-cover bg-center opacity-55 transition-transform duration-700 hover:scale-105"
                   style={{
@@ -332,7 +334,7 @@ export default function StorefrontHeader() {
           </div>
         )}
 
-        {/* MOBILE MENU */}
+        {/* MOBILE DISCOVER DROPDOWN */}
         {menuOpen && (
           <div className="absolute top-[calc(100%+12px)] right-0 left-0 max-h-[calc(100vh-100px)] overflow-y-auto rounded-[22px] border border-[#d2bea5]/25 bg-[#470d20] px-6 py-8 text-[#f1e8d8] shadow-[0_20px_60px_rgba(35,5,15,0.3)] lg:hidden">
             <div className="mb-7">
@@ -372,7 +374,7 @@ export default function StorefrontHeader() {
               <Link
                 href="/collections"
                 onClick={closeAll}
-                className="border border-white/25 px-4 py-4 text-center text-[9px] tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#f1e8d8] hover:text-[#470d20]"
+                className="rounded-full border border-white/25 px-4 py-4 text-center text-[9px] tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#f1e8d8] hover:text-[#470d20]"
               >
                 Collections
               </Link>
@@ -380,7 +382,7 @@ export default function StorefrontHeader() {
               <Link
                 href="/about"
                 onClick={closeAll}
-                className="border border-white/25 px-4 py-4 text-center text-[9px] tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#f1e8d8] hover:text-[#470d20]"
+                className="rounded-full border border-white/25 px-4 py-4 text-center text-[9px] tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#f1e8d8] hover:text-[#470d20]"
               >
                 Our Story
               </Link>
@@ -392,10 +394,10 @@ export default function StorefrontHeader() {
           </div>
         )}
 
-        {/* SEARCH PANEL */}
+        {/* SEARCH DROPDOWN */}
         {searchOpen && (
-          <div className="absolute top-full right-0 left-0 border-t border-[#470d20]/15 bg-[#f1e8d8] text-[#470d20] shadow-2xl">
-            <div className="mx-auto max-w-[1000px] px-6 py-9 sm:px-10 sm:py-12">
+          <div className="absolute top-[calc(100%+12px)] right-0 left-0 overflow-hidden rounded-[26px] border border-[#d2bea5]/40 bg-[#f1e8d8] text-[#470d20] shadow-[0_20px_60px_rgba(35,5,15,0.25)]">
+            <div className="mx-auto max-w-[1000px] px-6 py-8 sm:px-10 sm:py-10">
               <div className="mb-7 flex items-center justify-between gap-5">
                 <div>
                   <p className="font-mono text-[9px] tracking-[0.2em] text-[#80645b]">
@@ -420,7 +422,7 @@ export default function StorefrontHeader() {
               <form
                 action="/shop"
                 method="GET"
-                className="flex min-h-[62px] items-center gap-3 border-b-2 border-[#470d20] bg-white/35 px-4 transition-colors focus-within:border-[#64152f] focus-within:bg-white/60 sm:px-6"
+                className="flex min-h-[62px] items-center gap-3 rounded-xl border-b-2 border-[#470d20] bg-white/35 px-4 transition-colors focus-within:border-[#64152f] focus-within:bg-white/60 sm:px-6"
               >
                 <Search size={20} className="shrink-0 text-[#470d20]" />
 
@@ -434,7 +436,7 @@ export default function StorefrontHeader() {
 
                 <button
                   type="submit"
-                  className="flex shrink-0 items-center gap-2 bg-[#470d20] px-4 py-3 text-[9px] font-semibold tracking-[0.13em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f] sm:px-6"
+                  className="flex shrink-0 items-center gap-2 rounded-full bg-[#470d20] px-4 py-3 text-[9px] font-semibold tracking-[0.13em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f] sm:px-6"
                 >
                   Search
                   <ArrowUpRight size={15} />
@@ -451,7 +453,7 @@ export default function StorefrontHeader() {
                     key={term}
                     href={`/shop?q=${encodeURIComponent(term)}`}
                     onClick={closeAll}
-                    className="border border-[#470d20]/15 px-3 py-2 text-[10px] text-[#470d20] transition-colors hover:border-[#470d20] hover:bg-[#470d20] hover:text-[#f1e8d8]"
+                    className="rounded-full border border-[#470d20]/15 px-4 py-2 text-[10px] text-[#470d20] transition-colors hover:border-[#470d20] hover:bg-[#470d20] hover:text-[#f1e8d8]"
                   >
                     {term}
                   </Link>
@@ -460,27 +462,18 @@ export default function StorefrontHeader() {
             </div>
           </div>
         )}
-      </header>
 
-      {/* SHOPPING BAG DRAWER */}
-      {bagOpen && (
-        <div className="fixed inset-0 z-[60]">
-          <button
-            type="button"
-            aria-label="Close shopping bag"
-            onClick={() => setBagOpen(false)}
-            className="absolute inset-0 cursor-default bg-black/60"
-          />
-
-          <aside className="absolute top-0 right-0 flex h-full w-full max-w-[460px] flex-col bg-[#f1e8d8] text-[#470d20] shadow-2xl">
-            {/* DRAWER HEADER */}
-            <div className="flex items-center justify-between border-b border-[#470d20]/15 px-7 py-7">
+        {/* SHOPPING BAG DROPDOWN */}
+        {bagOpen && (
+          <div className="absolute top-[calc(100%+12px)] right-0 flex max-h-[calc(100vh-100px)] w-[min(440px,calc(100vw-32px))] flex-col overflow-hidden rounded-[26px] border border-[#d2bea5]/40 bg-[#f1e8d8] text-[#470d20] shadow-[0_20px_60px_rgba(35,5,15,0.3)]">
+            {/* DROPDOWN HEADER */}
+            <div className="flex shrink-0 items-center justify-between border-b border-[#470d20]/15 px-6 py-5">
               <div>
                 <p className="font-mono text-[9px] tracking-[0.18em] text-[#80645b]">
                   YOUR SELECTION
                 </p>
 
-                <h2 className="mt-2 font-serif text-3xl text-[#470d20]">
+                <h2 className="mt-1 font-serif text-2xl text-[#470d20]">
                   Shopping bag
                   <span className="ml-2 font-sans text-sm text-[#80645b]">
                     ({itemCount})
@@ -492,18 +485,18 @@ export default function StorefrontHeader() {
                 type="button"
                 aria-label="Close shopping bag"
                 onClick={() => setBagOpen(false)}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#470d20]/20 text-[#470d20] transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8]"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#470d20]/20 text-[#470d20] transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8]"
               >
-                <X size={18} />
+                <X size={17} />
               </button>
             </div>
 
-            {/* EMPTY BAG OR CART CONTENT */}
+            {/* EMPTY BAG */}
             {items.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-                <div className="mb-7 flex h-20 w-20 items-center justify-center rounded-full border border-[#470d20]/20">
+              <div className="flex min-h-[330px] flex-col items-center justify-center px-7 py-10 text-center">
+                <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-[#470d20]/20">
                   <ShoppingBag
-                    size={27}
+                    size={24}
                     strokeWidth={1}
                     className="text-[#470d20]"
                   />
@@ -513,11 +506,11 @@ export default function StorefrontHeader() {
                   A FRESH START
                 </p>
 
-                <h3 className="mt-3 font-serif text-3xl text-[#470d20]">
+                <h3 className="mt-3 font-serif text-2xl text-[#470d20]">
                   Your bag is empty.
                 </h3>
 
-                <p className="mt-4 max-w-[270px] text-sm leading-7 text-[#62534d]">
+                <p className="mt-3 max-w-[270px] text-sm leading-7 text-[#62534d]">
                   There is something wonderful waiting to be discovered. Find
                   pieces that feel like they belong to you.
                 </p>
@@ -525,8 +518,7 @@ export default function StorefrontHeader() {
                 <Link
                   href="/shop"
                   onClick={closeAll}
-                  style={{ color: "#f1e8d8" }}
-                  className="mt-9 inline-flex min-h-[52px] items-center justify-center gap-4 bg-[#470d20] px-8 py-4 text-[10px] font-semibold tracking-[0.15em] uppercase transition-colors hover:bg-[#64152f]"
+                  className="mt-7 inline-flex min-h-[48px] items-center justify-center gap-4 rounded-full bg-[#470d20] px-7 py-3 text-[10px] font-semibold tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f]"
                 >
                   Explore the Shop
                   <ArrowRight size={15} />
@@ -535,17 +527,17 @@ export default function StorefrontHeader() {
             ) : (
               <>
                 {/* CART ITEMS */}
-                <div className="flex-1 overflow-y-auto px-6 py-5">
-                  <div className="space-y-6">
+                <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+                  <div className="space-y-5">
                     {items.map((item) => (
                       <div
                         key={item.id}
-                        className="flex gap-4 border-b border-[#470d20]/15 pb-6"
+                        className="flex gap-4 border-b border-[#470d20]/15 pb-5"
                       >
                         <Link
                           href={`/products/${item.slug}`}
                           onClick={closeAll}
-                          className="h-28 w-24 shrink-0 overflow-hidden bg-[#e8dece]"
+                          className="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-[#e8dece]"
                         >
                           <img
                             src={item.image}
@@ -559,7 +551,7 @@ export default function StorefrontHeader() {
                             <Link
                               href={`/products/${item.slug}`}
                               onClick={closeAll}
-                              className="font-serif text-xl leading-tight hover:underline"
+                              className="font-serif text-lg leading-tight hover:underline"
                             >
                               {item.name}
                             </Link>
@@ -580,7 +572,7 @@ export default function StorefrontHeader() {
 
                           <div className="mt-auto flex items-center justify-between gap-3 pt-3">
                             {/* QUANTITY CONTROLS */}
-                            <div className="flex h-8 items-center border border-[#470d20]/25">
+                            <div className="flex h-8 items-center rounded-full border border-[#470d20]/25">
                               <button
                                 type="button"
                                 aria-label={`Decrease ${item.name} quantity`}
@@ -588,7 +580,7 @@ export default function StorefrontHeader() {
                                 onClick={() =>
                                   updateQuantity(item.id, item.quantity - 1)
                                 }
-                                className="flex h-full w-8 items-center justify-center transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:opacity-30"
+                                className="flex h-full w-8 items-center justify-center rounded-l-full transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:opacity-30"
                               >
                                 <Minus size={12} />
                               </button>
@@ -604,7 +596,7 @@ export default function StorefrontHeader() {
                                 onClick={() =>
                                   updateQuantity(item.id, item.quantity + 1)
                                 }
-                                className="flex h-full w-8 items-center justify-center transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:opacity-30"
+                                className="flex h-full w-8 items-center justify-center rounded-r-full transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:opacity-30"
                               >
                                 <Plus size={12} />
                               </button>
@@ -620,8 +612,8 @@ export default function StorefrontHeader() {
                   </div>
                 </div>
 
-                {/* SUBTOTAL */}
-                <div className="border-t border-[#470d20]/20 px-6 py-6">
+                {/* SUBTOTAL AND CHECKOUT */}
+                <div className="shrink-0 border-t border-[#470d20]/20 px-6 py-5">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-[10px] tracking-[0.14em]">
                       SUBTOTAL
@@ -639,7 +631,7 @@ export default function StorefrontHeader() {
                   <button
                     type="button"
                     disabled
-                    className="mt-5 flex min-h-14 w-full items-center justify-center gap-3 bg-[#470d20] px-6 py-4 font-mono text-[10px] tracking-[0.15em] text-[#f1e8d8] uppercase opacity-70"
+                    className="mt-4 flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#470d20] px-6 py-3 font-mono text-[10px] tracking-[0.15em] text-[#f1e8d8] uppercase opacity-70"
                   >
                     Checkout — coming next
                     <ArrowRight size={15} />
@@ -656,15 +648,15 @@ export default function StorefrontHeader() {
               </>
             )}
 
-            {/* DRAWER FOOTER */}
-            <div className="border-t border-[#470d20]/15 px-6 py-5">
+            {/* DROPDOWN FOOTER */}
+            <div className="shrink-0 border-t border-[#470d20]/15 px-6 py-3">
               <p className="text-center font-mono text-[8px] tracking-[0.16em] text-[#80645b]">
                 BEYOND ORDINARY, WITHIN REACH.
               </p>
             </div>
-          </aside>
-        </div>
-      )}
+          </div>
+        )}
+      </header>
     </>
   );
 }

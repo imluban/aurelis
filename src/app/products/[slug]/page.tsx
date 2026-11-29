@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import ProductDetail from "@/components/product-detail";
 import { getStorefrontCatalogue } from "@/lib/catalogue";
@@ -31,6 +32,10 @@ async function ProductContent({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  // Product pricing and availability may depend on the current time.
+  // Render this part at request time instead of during prerendering.
+  await connection();
+
   const { slug } = await params;
   const catalogue = await getStorefrontCatalogue();
 
