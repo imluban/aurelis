@@ -115,10 +115,10 @@ export default function StorefrontHeader() {
     <>
       <header
         ref={headerRef}
-        className="fixed top-3 left-1/2 z-50 w-[calc(100%-100px)] max-w-[1160px] -translate-x-1/2 rounded-full border border-[#d2bea5]/55 bg-[#f1e8d8]/85 text-[#470d20] shadow-[0_12px_45px_rgba(35,5,15,0.18)] backdrop-blur-2xl"
+        className="fixed top-3 left-1/2 z-50 w-[calc(100%-24px)] max-w-[1160px] -translate-x-1/2 rounded-full border border-[#d2bea5]/55 bg-[#f1e8d8]/85 text-[#470d20] shadow-[0_12px_45px_rgba(35,5,15,0.18)] backdrop-blur-2xl sm:w-[calc(100%-48px)] lg:w-[calc(100%-100px)]"
       >
         {/* MAIN NAVIGATION */}
-        <div className="mx-auto flex h-[62px] items-center justify-between rounded-full px-3 sm:px-5 lg:px-7">
+        <div className="mx-auto flex h-[62px] items-center justify-between rounded-full px-2.5 sm:px-5 lg:px-7">
           {/* DESKTOP LINKS */}
           <nav className="hidden h-full w-[360px] grid-cols-3 items-center gap-1 lg:grid">
             <Link
@@ -188,7 +188,7 @@ export default function StorefrontHeader() {
               width={180}
               height={60}
               priority
-              className="!h-[34px] !w-[125px] object-contain sm:!h-[34px] sm:!w-[145px]"
+              className="!h-[30px] !w-[104px] object-contain sm:!h-[34px] sm:!w-[145px]"
             />
           </Link>
 
