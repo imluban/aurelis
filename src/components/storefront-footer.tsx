@@ -52,7 +52,7 @@ export default function StorefrontFooter() {
                 alt="AURELIS"
                 width={240}
                 height={80}
-                className="h-auto w-[170px] object-contain object-left"
+                className="h-auto w-[170px] -translate-x-[2px] object-contain object-left"
                 priority={false}
               />
             </Link>
@@ -61,13 +61,13 @@ export default function StorefrontFooter() {
               BEYOND ORDINARY, WITHIN REACH.
             </p>
 
-            <p className="mt-7 max-w-xs text-sm leading-7 text-[#c9b9aa]">
+            <p className="relative top-[20px] mt-7 min-h-[84px] max-w-xs text-sm leading-[22px] text-[#c9b9aa]">
               A world of considered choices. Discover pieces that bring
               character to your style, your space, and your everyday.
             </p>
 
             <a
-              href="mailto:hello@aurelis.com"
+              href="mailto:aurelis.main@gmail.com"
               aria-label="Email AURELIS"
               className="mt-7 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 transition-all duration-300 hover:border-[#d2bea5] hover:bg-[#d2bea5] hover:text-[#250711]"
             >
@@ -128,14 +128,14 @@ export default function StorefrontFooter() {
               <a
                 href="https://instagram.com/laxonhq"
                 aria-label="LAXON"
-                className="relative ml-3 inline-flex translate-x-[-7px] -translate-y-[0.3px] items-center transition-opacity duration-300 hover:opacity-70"
+                className="relative ml-3 inline-flex translate-x-[-6.5px] -translate-y-[0.3px] items-center transition-opacity duration-300 hover:opacity-70"
               >
                 <Image
                   src="/laxon-logo.png"
                   alt="LAXON"
                   width={110}
                   height={40}
-                  className="h-auto w-[42.5px] object-contain"
+                  className="h-auto w-[42.7px] object-contain"
                 />
               </a>
             </div>
