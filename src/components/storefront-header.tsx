@@ -403,10 +403,6 @@ export default function StorefrontHeader() {
                   Our Story
                 </Link>
               </div>
-
-              <p className="mt-8 font-mono text-[8px] tracking-[0.16em] text-[#b9a58a]">
-                BEYOND ORDINARY, WITHIN REACH.
-              </p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -550,7 +546,7 @@ export default function StorefrontHeader() {
                   <Link
                     href="/shop"
                     onClick={closeAll}
-                    className="mt-7 inline-flex min-h-[48px] items-center justify-center gap-4 rounded-full bg-[#470d20] px-7 py-3 text-[10px] font-semibold tracking-[0.15em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f]"
+                    className="mt-7 inline-flex min-h-[48px] items-center justify-center gap-4 rounded-full bg-[#470d20] px-7 py-3 text-[10px] font-semibold tracking-[0.15em] !text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f]"
                   >
                     Explore the Shop
                     <ArrowRight size={15} />
