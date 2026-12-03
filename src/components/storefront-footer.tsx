@@ -59,13 +59,53 @@ export default function StorefrontFooter() {
               character to your style, your space, and your everyday.
             </p>
 
-            <a
-              href="mailto:aurelis.main@gmail.com"
-              aria-label="Email AURELIS"
-              className="mt-7 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 transition-all duration-300 hover:border-[#d2bea5] hover:bg-[#d2bea5] hover:text-[#250711]"
-            >
-              <Mail size={16} strokeWidth={1.5} />
-            </a>
+            <div className="mt-7 flex items-center gap-4">
+              <a
+                href="https://instagram.com/aurelis_bd"
+                aria-label="Instagram"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 transition-all duration-300 hover:border-[#d2bea5] hover:bg-[#d2bea5] hover:text-[#250711]"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect width="20" height="20" x="2" y="2" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="18" cy="6" r="0.5" fill="currentColor" />
+                </svg>
+              </a>
+
+              <a
+                href="https://www.facebook.com/profile.php?id=61596671577251"
+                aria-label="Facebook"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 transition-all duration-300 hover:border-[#d2bea5] hover:bg-[#d2bea5] hover:text-[#250711]"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H7.3v3h2.8v8h3.4Z" />
+                </svg>
+              </a>
+
+              <a
+                href="mailto:aurelis.main@gmail.com"
+                aria-label="Email AURELIS"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 transition-all duration-300 hover:border-[#d2bea5] hover:bg-[#d2bea5] hover:text-[#250711]"
+              >
+                <Mail size={16} strokeWidth={1.5} />
+              </a>
+            </div>
           </div>
 
           {/* Navigation groups */}
