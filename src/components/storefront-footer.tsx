@@ -20,13 +20,6 @@ const footerGroups = [
       { label: "Returns & refunds", href: "/returns" },
     ],
   },
-  {
-    title: "Information",
-    links: [
-      { label: "Privacy policy", href: "/privacy" },
-      { label: "Terms & conditions", href: "/terms" },
-    ],
-  },
 ];
 
 const footerMetaClass =
@@ -39,7 +32,7 @@ export default function StorefrontFooter() {
       <div className="pointer-events-none absolute -bottom-48 left-[-8rem] h-96 w-96 rounded-full bg-[#64152f]/10 blur-[100px]" />
 
       <div className="container-main relative py-16 sm:py-20 lg:py-24">
-        <div className="grid gap-14 border-b border-white/15 pb-14 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+        <div className="grid gap-14 border-b border-white/15 pb-14 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
           {/* Brand */}
           <div>
             <Link
