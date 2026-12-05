@@ -45,7 +45,7 @@ export default function StorefrontFooter() {
                 alt="AURELIS"
                 width={240}
                 height={80}
-                className="h-auto w-[170px] object-contain object-left"
+                className="h-auto w-[170px] -translate-x-[-1px] object-contain object-left"
                 priority={false}
               />
             </Link>
