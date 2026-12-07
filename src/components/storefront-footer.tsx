@@ -31,21 +31,21 @@ export default function StorefrontFooter() {
       <div className="pointer-events-none absolute -top-40 right-0 h-96 w-96 rounded-full bg-[#64152f]/20 blur-[100px]" />
       <div className="pointer-events-none absolute -bottom-48 left-[-8rem] h-96 w-96 rounded-full bg-[#64152f]/10 blur-[100px]" />
 
-      <div className="container-main relative py-16 sm:py-20 lg:py-24">
-        <div className="grid gap-14 border-b border-white/15 pb-14 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
+      <div className="container-main relative pb-6 pt-16 sm:pb-8 sm:pt-20 lg:pb-10 lg:pt-24">
+        <div className="grid gap-14 pb-6 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
           {/* Brand */}
           <div>
             <Link
               href="/"
               aria-label="AURELIS home"
-              className="inline-flex transition-opacity duration-300 hover:opacity-75"
+              className="relative left-[-4.5px] inline-flex transition-opacity duration-300 hover:opacity-75"
             >
               <Image
                 src="/aurelis-logo-cream.png"
                 alt="AURELIS"
                 width={240}
                 height={80}
-                className="h-auto w-[170px] -translate-x-[-1px] object-contain object-left"
+                className="h-auto w-[170px] object-contain object-left"
                 priority={false}
               />
             </Link>
@@ -108,69 +108,121 @@ export default function StorefrontFooter() {
             </div>
           </div>
 
-          {/* Navigation groups */}
-          {footerGroups.map((group) => (
-            <div key={group.title}>
-              <h3 className="mb-6 font-mono text-[10px] uppercase tracking-[0.17em] text-[#d2bea5]">
-                {group.title}
-              </h3>
+          {/* Navigation groups + mobile vertical wordmark */}
+          <div className="grid grid-cols-[minmax(0,1fr)_110px] gap-2 sm:contents">
+            {/* Navigation links */}
+            <div className="flex flex-col gap-14 sm:contents">
+              {footerGroups.map((group) => (
+                <div key={group.title}>
+                  <h3 className="mb-6 font-mono text-[10px] uppercase tracking-[0.17em] text-[#d2bea5]">
+                    {group.title}
+                  </h3>
 
-              <div className="flex flex-col items-start gap-4">
-                {group.links.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className="group flex items-center gap-2 text-sm text-[#e3d9cc]/80 transition-colors duration-300 hover:text-white"
-                  >
-                    {link.label}
-                    <ArrowUpRight
-                      size={12}
-                      className="opacity-0 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100"
-                    />
-                  </Link>
-                ))}
-              </div>
+                  <div className="flex flex-col items-start gap-4">
+                    {group.links.map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        className="group flex items-center gap-2 text-sm text-[#e3d9cc]/80 transition-colors duration-300 hover:text-white"
+                      >
+                        {link.label}
+                        <ArrowUpRight
+                          size={12}
+                          className="opacity-0 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100"
+                        />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
+
+            {/* Mobile vertical AURELIS wordmark */}
+            <div className="relative -mr-20 min-h-[390px] overflow-hidden sm:hidden">
+              <Image
+                src="/aurelis-logo-cream.png"
+                alt=""
+                aria-hidden="true"
+                width={1600}
+                height={500}
+                className="absolute left-1/2 top-[50%] !h-auto !w-[420px] !max-w-none -translate-x-1/2 -translate-y-1/2 rotate-[270deg] object-contain opacity-[0.35]"
+                priority
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-25 bg-gradient-to-l from-[#250711] to-transparent"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop oversized AURELIS wordmark */}
+        <div className="relative mx-auto mt-4 hidden aspect-[5.3/1] w-full max-w-[1500px] sm:block">
+          <Image
+            src="/aurelis-logo-cream.png"
+            alt=""
+            aria-hidden="true"
+            width={1600}
+            height={500}
+            className="absolute inset-x-0 top-0 h-auto w-full object-contain opacity-[0.30]"
+            style={{
+              maskImage:
+                "linear-gradient(to bottom, black 0%, black 73%, transparent 100%)",
+              WebkitMaskImage:
+                "linear-gradient(to bottom, black 0%, black 73%, transparent 100%)",
+            }}
+          />
         </div>
 
         {/* Bottom bar */}
-        <div className="flex flex-col justify-between gap-7 pt-8 sm:flex-row sm:items-center">
-          <p className="font-mono text-[9px] tracking-[0.12em] text-[#b9a58a]">
-            © 2026 AURELIS. ALL RIGHTS RESERVED.
-          </p>
+        <div className="relative z-10 -mt-[clamp(18px,5vw,70px)]">
+          {/* Extended blur background */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-x-4 -top-10 -bottom-4 bg-[#250711]/40 backdrop-blur-lg [mask-image:linear-gradient(to_bottom,transparent_0%,black_25%,black_75%,transparent_100%)]"
+          />
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-            <Link
-              href="/privacy"
-              className={`${footerMetaClass} transition-colors hover:!text-white`}
-            >
-              PRIVACY
-            </Link>
+          {/* Divider */}
+          <div className="relative z-10 border-t border-white/15 pt-8">
+            {/* Bottom bar content */}
+            <div className="flex flex-col justify-between gap-7 sm:flex-row sm:items-center">
+              <p className="font-mono text-[9px] tracking-[0.12em] text-[#b9a58a]">
+                © 2026 AURELIS. ALL RIGHTS RESERVED.
+              </p>
 
-            <Link
-              href="/terms"
-              className={`${footerMetaClass} transition-colors hover:!text-white`}
-            >
-              TERMS
-            </Link>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                <Link
+                  href="/privacy"
+                  className={`${footerMetaClass} transition-colors hover:!text-white`}
+                >
+                  PRIVACY
+                </Link>
 
-            <div className="flex items-center">
-              <span className={footerMetaClass}>MADE BY</span>
+                <Link
+                  href="/terms"
+                  className={`${footerMetaClass} transition-colors hover:!text-white`}
+                >
+                  TERMS
+                </Link>
 
-              <a
-                href="https://instagram.com/laxonhq"
-                aria-label="LAXON"
-                className="relative ml-3 inline-flex translate-x-[-6.5px] -translate-y-[0.3px] items-center transition-opacity duration-300 hover:opacity-70"
-              >
-                <Image
-                  src="/laxon-logo.png"
-                  alt="LAXON"
-                  width={110}
-                  height={40}
-                  className="h-auto w-[42.7px] object-contain"
-                />
-              </a>
+                <div className="flex items-center">
+                  <span className={footerMetaClass}>BUILT BY</span>
+
+                  <a
+                    href="https://instagram.com/laxonhq"
+                    aria-label="LAXON"
+                    className="relative ml-3 inline-flex translate-x-[-6.5px] -translate-y-[0.3px] items-center transition-opacity duration-300 hover:opacity-70"
+                  >
+                    <Image
+                      src="/laxon-logo.png"
+                      alt="LAXON"
+                      width={110}
+                      height={40}
+                      className="h-auto w-[42.7px] object-contain"
+                    />
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         </div>
