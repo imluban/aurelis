@@ -3,15 +3,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
 import { connection } from "next/server";
+import HomeHero from "@/components/home-hero";
 
 import {
   getStorefrontCatalogue,
   type StorefrontCategory,
 } from "@/lib/catalogue";
 import { formatPrice, type Product } from "@/lib/products";
-
-const IMAGE_HERO =
-  "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=2200&q=90";
 
 const buttonPrimary =
   "group inline-flex min-h-[50px] items-center justify-center gap-4 rounded-full bg-[#470d20] px-7 py-3.5 font-mono text-[9px] font-medium tracking-[0.13em] !text-[#f8f4ed] uppercase shadow-sm transition-all duration-300 hover:bg-[#64152f] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#470d20]";
@@ -183,6 +181,9 @@ function CategoryCard({
 
   const coverImage = categoryCovers[category.slug];
 
+  const imagePosition =
+    category.slug === "fashion-accessories" ? "center 50%" : "center";
+
   return (
     <Link
       href={`/categories/${category.slug}`}
@@ -190,15 +191,15 @@ function CategoryCard({
         index === 0 ? "lg:row-span-2 lg:min-h-full" : ""
       }`}
     >
-      {/* Background image */}
+      {/* Full-card background image */}
       {coverImage ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={coverImage}
-          alt=""
+        <div
           aria-hidden="true"
-          loading="lazy"
-          className="absolute inset-0 z-0 h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-110"
+          className="absolute inset-0 z-0 bg-cover bg-no-repeat transition-transform duration-1000 ease-out group-hover:scale-110"
+          style={{
+            backgroundImage: `url("${coverImage}")`,
+            backgroundPosition: imagePosition,
+          }}
         />
       ) : (
         <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#64152f] via-[#350817] to-[#20040d]" />
@@ -285,63 +286,7 @@ async function HomeContent() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#f8f4ed] text-[#470d20]">
       {/* HERO */}
-      <section className="relative flex min-h-[640px] items-center overflow-hidden bg-[#250711] text-[#f8f4ed] sm:min-h-[720px] lg:min-h-[790px]">
-        <div
-          className="absolute inset-0 scale-[1.02] bg-cover bg-center"
-          style={{
-            backgroundImage: `linear-gradient(90deg, rgba(35,5,15,.90) 0%, rgba(35,5,15,.67) 43%, rgba(35,5,15,.13) 100%), url('${IMAGE_HERO}')`,
-          }}
-        />
-
-        <div className="absolute inset-0 bg-gradient-to-t from-[#250711]/65 via-transparent to-[#250711]/20" />
-
-        <div className="relative z-10 mx-auto w-full max-w-[1600px] px-6 py-24 sm:px-10 lg:px-24">
-          <div className="max-w-[790px]">
-            <div className="mb-8 flex items-center gap-4">
-              <span className="h-px w-10 bg-[#b9a58a]" />
-              <SectionLabel light>THE AURELIS EXPERIENCE</SectionLabel>
-            </div>
-
-            <h1 className="font-serif text-[clamp(4rem,9vw,9rem)] leading-[0.86] font-normal tracking-[-0.06em]">
-              Beyond
-              <br />
-              the{" "}
-              <span className="font-normal italic text-[#d2bea5]">
-                ordinary.
-              </span>
-            </h1>
-
-            <p className="mt-9 max-w-[420px] text-sm leading-7 text-[#f1e8d8] sm:text-base">
-              A world of considered choices. Discover pieces that bring
-              character to your style, your space, and your everyday.
-            </p>
-
-            <div className="mt-10 flex flex-wrap items-center gap-4">
-              <Link href="/shop" className={buttonLight}>
-                Explore the shop
-                <ArrowUpRight
-                  size={16}
-                  className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"
-                />
-              </Link>
-
-              <Link href="/collections" className={buttonOutlineDark}>
-                Discover collections
-                <ArrowRight
-                  size={15}
-                  className="transition-transform group-hover:translate-x-1"
-                />
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        <div className="absolute right-8 bottom-9 hidden items-center gap-4 font-mono text-[9px] tracking-[0.18em] text-[#f1e8d8] uppercase lg:flex">
-          <span>01</span>
-          <span className="h-px w-12 bg-[#b9a58a]/70" />
-          <span>Beyond Ordinary, Within Reach.</span>
-        </div>
-      </section>
+      <HomeHero />
 
       {/* BRAND INTRODUCTION */}
       <section className="border-b border-[#470d20]/10 bg-[#f1e8d8] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28">
@@ -373,8 +318,22 @@ async function HomeContent() {
       </section>
 
       {/* CATEGORY DISCOVERY */}
-      <section className="bg-[#470d20] px-5 py-20 text-[#f8f4ed] sm:px-8 sm:py-24 lg:px-16 lg:py-28">
-        <div className="mx-auto max-w-[1440px]">
+      <section className="relative isolate overflow-hidden bg-[#350817] px-5 py-20 text-[#f1e8d8] sm:px-8 sm:py-24 lg:px-16 lg:py-28">
+        {/* Folded burgundy fabric background */}
+        <div
+          className="pointer-events-none absolute inset-0 z-[-2] bg-cover bg-center"
+          style={{
+            backgroundImage: "url('/images/category-fabric-bg.webp')",
+          }}
+        />
+
+        {/* Dark wine overlay for consistent contrast */}
+        <div className="pointer-events-none absolute inset-0 z-[-1] bg-[#350817]/5" />
+
+        {/* Subtle depth around the edges */}
+        <div className="pointer-events-none absolute inset-0 z-[-1] bg-gradient-to-b from-[#250711]/45 via-transparent to-[#250711]/55" />
+
+        <div className="relative z-10 mx-auto max-w-[1440px]">
           <SectionHeading
             eyebrow="EXPLORE OUR WORLD"
             title={
