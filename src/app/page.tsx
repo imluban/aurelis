@@ -159,6 +159,15 @@ function EmptyProducts({
   );
 }
 
+const categoryCovers: Record<string, string> = {
+  "fashion-accessories": "/images/categories/fashion-accessories.jpg",
+  "electronics-gadgets": "/images/categories/electronics-gadgets.jpg",
+  "home-living": "/images/categories/home-living.jpg",
+  "beauty-personal-care": "/images/categories/beauty-personal-care.jpg",
+  "lifestyle-everyday-essentials":
+    "/images/categories/lifestyle-everyday-essentials.jpg",
+};
+
 function CategoryCard({
   category,
   products,
@@ -172,7 +181,7 @@ function CategoryCard({
     (product) => product.category === category.name,
   );
 
-  const coverProduct = categoryProducts.find((product) => product.image);
+  const coverImage = categoryCovers[category.slug];
 
   return (
     <Link
@@ -182,25 +191,17 @@ function CategoryCard({
       }`}
     >
       {/* Background image */}
-      {coverProduct?.image ? (
+      {coverImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={coverProduct.image}
+          src={coverImage}
           alt=""
           aria-hidden="true"
           loading="lazy"
           className="absolute inset-0 z-0 h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-110"
         />
       ) : (
-        <div className="absolute inset-0 z-0 overflow-hidden bg-gradient-to-br from-[#64152f] via-[#350817] to-[#20040d]">
-          <span className="absolute -right-5 -top-16 font-serif text-[260px] leading-none text-[#f1e8d8]/[0.045] transition-transform duration-700 group-hover:scale-110">
-            {category.name.charAt(0)}
-          </span>
-
-          <div className="absolute -right-16 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full border border-[#d2bea5]/15" />
-          <div className="absolute -right-8 top-1/2 h-44 w-44 -translate-y-1/2 rounded-full border border-[#d2bea5]/15" />
-          <div className="absolute right-10 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-[#d2bea5]/50" />
-        </div>
+        <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#64152f] via-[#350817] to-[#20040d]" />
       )}
 
       {/* Consistent image treatment */}
