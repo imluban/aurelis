@@ -60,6 +60,9 @@ export default function StorefrontHeader() {
   const [bagOpen, setBagOpen] = useState(false);
 
   const headerRef = useRef<HTMLElement>(null);
+  const hoverCloseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   const { items, updateQuantity, removeItem } = useCart();
 
@@ -71,15 +74,49 @@ export default function StorefrontHeader() {
   );
 
   function closeAll() {
+    if (hoverCloseTimeoutRef.current) {
+      clearTimeout(hoverCloseTimeoutRef.current);
+      hoverCloseTimeoutRef.current = null;
+    }
+
     setMenuOpen(false);
     setSearchOpen(false);
     setBagOpen(false);
   }
 
   function togglePanel(panel: "menu" | "search" | "bag") {
+    if (hoverCloseTimeoutRef.current) {
+      clearTimeout(hoverCloseTimeoutRef.current);
+      hoverCloseTimeoutRef.current = null;
+    }
+
     setMenuOpen(panel === "menu" ? !menuOpen : false);
     setSearchOpen(panel === "search" ? !searchOpen : false);
     setBagOpen(panel === "bag" ? !bagOpen : false);
+  }
+
+  // Open Discover when its button is hovered.
+  function handleDiscoverMouseEnter() {
+    if (hoverCloseTimeoutRef.current) {
+      clearTimeout(hoverCloseTimeoutRef.current);
+      hoverCloseTimeoutRef.current = null;
+    }
+
+    setMenuOpen(true);
+    setSearchOpen(false);
+    setBagOpen(false);
+  }
+
+  // Delay closing so the pointer can travel across the gap.
+  function handleDiscoverMouseLeave() {
+    if (hoverCloseTimeoutRef.current) {
+      clearTimeout(hoverCloseTimeoutRef.current);
+    }
+
+    hoverCloseTimeoutRef.current = setTimeout(() => {
+      setMenuOpen(false);
+      hoverCloseTimeoutRef.current = null;
+    }, 180);
   }
 
   // Close any open dropdown when clicking outside the navbar.
@@ -101,6 +138,15 @@ export default function StorefrontHeader() {
       document.removeEventListener("pointerdown", handleOutsideClick);
     };
   }, [menuOpen, searchOpen, bagOpen]);
+
+  // Clear any pending hover timer when the component unmounts.
+  useEffect(() => {
+    return () => {
+      if (hoverCloseTimeoutRef.current) {
+        clearTimeout(hoverCloseTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const navItemClass =
     "relative flex h-9 w-full appearance-none items-center justify-center rounded-full border border-transparent bg-transparent p-0 font-sans text-[10px] font-bold leading-none tracking-[0.12em] uppercase text-[#470d20] no-underline shadow-none outline-none transition-colors duration-200 hover:border-[#470d20]/15 hover:bg-[#470d20]/[0.07] hover:text-[#9b6b70] focus-visible:outline-none";
@@ -125,6 +171,8 @@ export default function StorefrontHeader() {
               href="#discover"
               role="button"
               aria-expanded={menuOpen}
+              onMouseEnter={handleDiscoverMouseEnter}
+              onMouseLeave={handleDiscoverMouseLeave}
               onClick={(event) => {
                 event.preventDefault();
                 togglePanel("menu");
@@ -246,6 +294,8 @@ export default function StorefrontHeader() {
         <AnimatePresence>
           {menuOpen && (
             <motion.div
+              onMouseEnter={handleDiscoverMouseEnter}
+              onMouseLeave={handleDiscoverMouseLeave}
               initial={{ opacity: 0, y: -5 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -5 }}
