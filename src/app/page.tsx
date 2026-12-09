@@ -75,11 +75,23 @@ function SectionHeading({
   );
 }
 
-function ProductCard({ product, index }: { product: Product; index: number }) {
+function ProductCard({
+  product,
+  index,
+  featured = false,
+}: {
+  product: Product;
+  index: number;
+  featured?: boolean;
+}) {
   return (
-    <article className="group min-w-0">
+    <article
+      className={`group min-w-0 ${
+        featured ? "lg:col-span-2 lg:row-span-2" : ""
+      }`}
+    >
       <Link href={`/products/${product.slug}`} className="block">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#e8dece]">
+        <div className="relative aspect-square overflow-hidden rounded-xl bg-[#e8dece]">
           {product.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -97,7 +109,7 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
           )}
 
           {product.badge && (
-            <span className="absolute top-3 left-3 rounded-full bg-[#f8f4ed] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#470d20] shadow-sm">
+            <span className="absolute top-3 left-3 rounded-full bg-[#f8f4ed] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#470d20]">
               {product.badge}
             </span>
           )}
@@ -108,7 +120,7 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
             </span>
           )}
 
-          <span className="absolute right-3 bottom-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#f8f4ed] text-[#470d20] opacity-0 shadow-lg transition-all duration-300 group-hover:opacity-100">
+          <span className="absolute right-3 bottom-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#f8f4ed] text-[#470d20] opacity-0 transition-all duration-300 group-hover:opacity-100">
             <ArrowUpRight size={17} />
           </span>
         </div>
@@ -260,10 +272,10 @@ function HomeLoading() {
         <div className="h-4 w-32 animate-pulse bg-[#e8dece]" />
         <div className="h-12 max-w-xl animate-pulse bg-[#e8dece]" />
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="aspect-[4/5] animate-pulse bg-[#e8dece]" />
-          <div className="aspect-[4/5] animate-pulse bg-[#e8dece]" />
-          <div className="aspect-[4/5] animate-pulse bg-[#e8dece]" />
-          <div className="aspect-[4/5] animate-pulse bg-[#e8dece]" />
+          <div className="aspect-square animate-pulse bg-[#e8dece]" />
+          <div className="aspect-square animate-pulse bg-[#e8dece]" />
+          <div className="aspect-square animate-pulse bg-[#e8dece]" />
+          <div className="aspect-square animate-pulse bg-[#e8dece]" />
         </div>
       </div>
     </main>
@@ -289,20 +301,41 @@ async function HomeContent() {
       <HomeHero />
 
       {/* BRAND INTRODUCTION */}
-      <section className="border-b border-[#470d20]/10 bg-[#f1e8d8] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28">
-        <div className="mx-auto grid max-w-[1440px] gap-9 md:grid-cols-[0.8fr_1.5fr] md:items-end">
-          <div>
+      <section
+        id="brand-intro"
+        className="relative isolate overflow-hidden border-b border-[#470d20]/10 bg-[#f1e8d8] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28"
+      >
+        {/* Soft champagne silk background */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-20 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: "url('/images/brand/brand-intro-silk.webp')",
+          }}
+        />
+
+        {/* Cream overlay */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[#f1e8d8]/65"
+        />
+
+        <div className="relative z-10 mx-auto grid max-w-[1440px] gap-9 md:grid-cols-[0.8fr_1.5fr] md:items-stretch">
+          {/* Editorial label */}
+          <div className="md:border-r md:border-[#b9a58a]/60 md:pr-9">
             <SectionLabel>A DIFFERENT KIND OF DISCOVERY</SectionLabel>
 
             <div className="mt-5 flex items-center gap-3 text-[#8b705e]">
               <Sparkles size={17} strokeWidth={1.3} />
+
               <span className="font-mono text-[8px] tracking-[0.15em]">
                 EST. WITH INTENTION
               </span>
             </div>
           </div>
 
-          <div>
+          {/* Main brand introduction */}
+          <div className="md:pl-2">
             <h2 className="max-w-[900px] font-serif text-4xl leading-[1.08] tracking-[-0.04em] text-[#470d20] sm:text-5xl lg:text-6xl">
               Not just things you need.
               <span className="italic"> Things worth discovering.</span>
@@ -387,44 +420,94 @@ async function HomeContent() {
       </section>
 
       {/* FEATURED PRODUCTS */}
-      <section className="bg-[#f8f4ed] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28">
-        <div className="mx-auto max-w-[1440px]">
-          <SectionHeading
-            eyebrow="THE AURELIS EDIT"
-            title={
-              <>
-                Worth a closer <span className="italic">look.</span>
-              </>
-            }
-            description="A selection of products chosen by AURELIS. Discover the pieces we've put in the spotlight."
-          />
+      <section className="relative isolate overflow-hidden bg-[#f1e8d8] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28">
+        {/* Cream background image */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-20 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage:
+              "url('/images/brand/featured-products-cream.webp')",
+          }}
+        />
 
-          <div className="mt-12">
-            {error ? (
-              <EmptyProducts message="Our selection is taking a moment." />
-            ) : featuredProducts.length > 0 ? (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4">
-                {featuredProducts.map((product, index) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    index={index}
-                  />
-                ))}
-              </div>
-            ) : (
-              <EmptyProducts message="Something special is on its way." />
-            )}
-          </div>
+        {/* Soft cream overlay */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[#f1e8d8]/70"
+        />
 
-          <div className="mt-12 flex justify-center">
-            <Link href="/shop" className={buttonPrimary}>
-              Discover the entire shop
-              <ArrowRight
-                size={15}
-                className="transition-transform group-hover:translate-x-1"
-              />
-            </Link>
+        <div className="relative z-10 mx-auto max-w-[1440px]">
+          <div className="mx-auto max-w-[1440px]">
+            <SectionHeading
+              eyebrow="THE AURELIS EDIT"
+              title={
+                <>
+                  Worth a closer <span className="italic">look.</span>
+                </>
+              }
+              description="A selection of products chosen by AURELIS. Discover the pieces we've put in the spotlight."
+            />
+
+            <div className="mt-12">
+              {error ? (
+                <EmptyProducts message="Our selection is taking a moment." />
+              ) : featuredProducts.length === 4 ? (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4 lg:grid-rows-2 lg:gap-x-7 lg:gap-y-8">
+                  {featuredProducts.map((product, index) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      index={index}
+                      featured={index === 0}
+                    />
+                  ))}
+
+                  <div className="flex min-h-[140px] flex-col items-start justify-center border-t border-[#470d20]/15 px-1 py-6 lg:col-start-4 lg:row-start-2 lg:min-h-0 lg:border-t-0 lg:pl-2">
+                    <p className="font-mono text-[8px] tracking-[0.18em] text-[#79534f]">
+                      BEYOND THE EDIT
+                    </p>
+
+                    <p className="mt-3 max-w-[210px] font-serif text-xl leading-tight text-[#470d20] sm:text-2xl">
+                      There&apos;s more to discover.
+                    </p>
+
+                    <Link
+                      href="/shop"
+                      className="group mt-5 inline-flex items-center gap-3 border-b border-[#470d20]/40 pb-2 font-mono text-[9px] tracking-[0.12em] text-[#470d20] transition-colors hover:border-[#64152f] hover:text-[#64152f]"
+                    >
+                      EXPLORE THE SHOP
+                      <ArrowUpRight
+                        size={14}
+                        className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      />
+                    </Link>
+                  </div>
+                </div>
+              ) : featuredProducts.length > 0 ? (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4">
+                  {featuredProducts.map((product, index) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      index={index}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <EmptyProducts message="Something special is on its way." />
+              )}
+            </div>
+
+            <div className="mt-12 flex justify-center">
+              <Link href="/shop" className={buttonPrimary}>
+                Discover the entire shop
+                <ArrowRight
+                  size={15}
+                  className="transition-transform group-hover:translate-x-1"
+                />
+              </Link>
+            </div>
           </div>
         </div>
       </section>

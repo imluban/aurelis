@@ -1,13 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 
 const IMAGE_HERO = "/images/hero/aurelis-hero.webp";
 
 export default function HomeHero() {
   const reduceMotion = useReducedMotion();
+
+  const scrollToNextSection = () => {
+    document.getElementById("brand-intro")?.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start",
+    });
+  };
 
   return (
     <section className="relative isolate flex min-h-[720px] overflow-hidden bg-[#250711] text-[#f8f4ed] sm:min-h-[790px] lg:min-h-[840px]">
@@ -30,12 +37,12 @@ export default function HomeHero() {
       {/* Image contrast and burgundy atmosphere */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(90deg,rgba(35,5,15,0.94)_0%,rgba(35,5,15,0.82)_30%,rgba(35,5,15,0.30)_62%,rgba(35,5,15,0.04)_100%)]"
+        className="absolute inset-0 bg-[linear-gradient(90deg,rgba(35,5,15,0.94)_0%,rgba(35,5,15,0.82)_20%,rgba(35,5,15,0.30)_52%,rgba(35,5,15,0.04)_100%)]"
       />
 
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(0deg,rgba(25,3,10,0.52)_0%,transparent_38%,rgba(25,3,10,0.12)_100%)]"
+        className="absolute inset-0 bg-[linear-gradient(0deg,rgba(25,3,10,0.52)_0%,transparent_28%,rgba(25,3,10,0.12)_100%)]"
       />
 
       {/* Subtle editorial framing */}
@@ -48,18 +55,6 @@ export default function HomeHero() {
         {/* Main editorial content */}
         <div className="flex flex-1 items-center">
           <div className="max-w-[850px]">
-            <motion.div
-              className="mb-8 flex items-center gap-4"
-              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.15 }}
-            >
-              <span className="h-px w-10 bg-[#d2bea5]" />
-              <p className="font-mono text-[9px] tracking-[0.24em] text-[#e2cdb4] uppercase">
-                A MORE CONSIDERED EVERYDAY
-              </p>
-            </motion.div>
-
             <motion.h1
               className="font-sans text-[clamp(4.1rem,9.5vw,9rem)] leading-[0.86] font-light tracking-[-0.075em] text-[#f8f4ed]"
               initial={reduceMotion ? false : { opacity: 0, y: 28 }}
@@ -76,39 +71,26 @@ export default function HomeHero() {
               </span>
             </motion.h1>
 
+            {/* Single editorial CTA */}
             <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+              className="mt-14 sm:mt-16"
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, delay: 0.55 }}
+              transition={{
+                duration: 0.9,
+                delay: 0.55,
+              }}
             >
-              <p className="mt-9 max-w-[390px] text-[13px] leading-7 text-[#f1e8d8]/90 sm:text-sm sm:leading-8">
-                A world of considered choices. Discover pieces that bring
-                character to your style, your space, and your everyday.
-              </p>
-
-              <div className="mt-9 flex flex-wrap items-center gap-3 sm:gap-4">
-                <Link
-                  href="/shop"
-                  className="group inline-flex min-h-[52px] items-center justify-center gap-5 rounded-full bg-[#f1e8d8] px-7 py-3.5 font-mono text-[9px] font-medium tracking-[0.13em] !text-[#470d20] uppercase shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#d2bea5] hover:!text-[#470d20] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d2bea5]"
-                >
-                  Explore the shop
-                  <ArrowUpRight
-                    size={16}
-                    className="text-[#470d20] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                  />
-                </Link>
-
-                <Link
-                  href="/collections"
-                  className="group inline-flex min-h-[52px] items-center justify-center gap-4 rounded-full border border-[#f1e8d8]/45 bg-[#250711]/10 px-7 py-3.5 font-mono text-[9px] font-medium tracking-[0.13em] text-[#f8f4ed] uppercase backdrop-blur-sm transition-all duration-300 hover:border-[#f1e8d8] hover:bg-[#f1e8d8]/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d2bea5]"
-                >
-                  Discover collections
-                  <ArrowRight
-                    size={15}
-                    className="transition-transform duration-300 group-hover:translate-x-1"
-                  />
-                </Link>
-              </div>
+              <Link
+                href="/shop"
+                className="group inline-flex items-center gap-3 border-b border-[#d2bea5]/70 pb-2 font-mono text-[10px] font-medium tracking-[0.16em] text-[#f1e8d8] uppercase transition-all duration-300 hover:border-[#f8f4ed] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d2bea5]"
+              >
+                Explore the shop
+                <ArrowUpRight
+                  size={15}
+                  className="text-[#d2bea5] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                />
+              </Link>
             </motion.div>
           </div>
         </div>
@@ -122,8 +104,9 @@ export default function HomeHero() {
         >
           <div>
             <p className="font-mono text-[8px] tracking-[0.2em] text-[#e2cdb4] uppercase">
-              AURELIS / EDITION 001
+              EDITION 001
             </p>
+
             <p className="mt-2 font-serif text-sm text-[#f1e8d8]/80 italic sm:text-base">
               Beyond Ordinary, Within Reach.
             </p>
@@ -133,9 +116,18 @@ export default function HomeHero() {
             <span className="hidden font-mono text-[8px] tracking-[0.18em] uppercase sm:block">
               Scroll to discover
             </span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#f1e8d8]/35">
-              <ArrowDown size={14} />
-            </span>
+
+            <button
+              type="button"
+              onClick={scrollToNextSection}
+              aria-label="Scroll to the next section"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#f1e8d8]/35 transition-all duration-300 hover:border-[#d2bea5] hover:bg-[#f1e8d8]/10 hover:text-[#d2bea5] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d2bea5]"
+            >
+              <ArrowDown
+                size={14}
+                className="transition-transform duration-300 hover:translate-y-0.5"
+              />
+            </button>
           </div>
         </motion.div>
       </div>
@@ -143,9 +135,11 @@ export default function HomeHero() {
       {/* Small edition marker */}
       <div className="absolute top-1/2 right-7 z-10 hidden -translate-y-1/2 flex-col items-center gap-3 lg:flex">
         <span className="h-12 w-px bg-[#d2bea5]/70" />
+
         <span className="font-mono text-[8px] tracking-[0.2em] text-[#f1e8d8]/80 [writing-mode:vertical-rl]">
           THE AURELIS EXPERIENCE
         </span>
+
         <span className="h-12 w-px bg-[#d2bea5]/70" />
       </div>
     </section>
