@@ -438,76 +438,74 @@ async function HomeContent() {
         />
 
         <div className="relative z-10 mx-auto max-w-[1440px]">
-          <div className="mx-auto max-w-[1440px]">
-            <SectionHeading
-              eyebrow="THE AURELIS EDIT"
-              title={
-                <>
-                  Worth a closer <span className="italic">look.</span>
-                </>
-              }
-              description="A selection of products chosen by AURELIS. Discover the pieces we've put in the spotlight."
-            />
+          <SectionHeading
+            eyebrow="THE AURELIS EDIT"
+            title={
+              <>
+                Worth a closer <span className="italic">look.</span>
+              </>
+            }
+            description="A selection of products chosen by AURELIS. Discover the pieces we've put in the spotlight."
+          />
 
-            <div className="mt-12">
-              {error ? (
-                <EmptyProducts message="Our selection is taking a moment." />
-              ) : featuredProducts.length === 4 ? (
-                <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4 lg:grid-rows-2 lg:gap-x-7 lg:gap-y-8">
-                  {featuredProducts.map((product, index) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      index={index}
-                      featured={index === 0}
+          <div className="mt-12">
+            {error ? (
+              <EmptyProducts message="Our selection is taking a moment." />
+            ) : featuredProducts.length === 4 ? (
+              <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4 lg:grid-rows-2 lg:gap-x-7 lg:gap-y-8">
+                {featuredProducts.map((product, index) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    index={index}
+                    featured={index === 0}
+                  />
+                ))}
+
+                <div className="flex min-h-[140px] flex-col items-start justify-center border-t border-[#470d20]/15 px-1 py-6 lg:col-start-4 lg:row-start-2 lg:min-h-0 lg:border-t-0 lg:pl-2">
+                  <p className="font-mono text-[8px] tracking-[0.18em] text-[#79534f]">
+                    BEYOND THE EDIT
+                  </p>
+
+                  <p className="mt-3 max-w-[210px] font-serif text-xl leading-tight text-[#470d20] sm:text-2xl">
+                    There&apos;s more to discover.
+                  </p>
+
+                  <Link
+                    href="/shop"
+                    className="group mt-5 inline-flex items-center gap-3 border-b border-[#470d20]/40 pb-2 font-mono text-[9px] tracking-[0.12em] text-[#470d20] transition-colors hover:border-[#64152f] hover:text-[#64152f]"
+                  >
+                    EXPLORE THE SHOP
+                    <ArrowUpRight
+                      size={14}
+                      className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                     />
-                  ))}
-
-                  <div className="flex min-h-[140px] flex-col items-start justify-center border-t border-[#470d20]/15 px-1 py-6 lg:col-start-4 lg:row-start-2 lg:min-h-0 lg:border-t-0 lg:pl-2">
-                    <p className="font-mono text-[8px] tracking-[0.18em] text-[#79534f]">
-                      BEYOND THE EDIT
-                    </p>
-
-                    <p className="mt-3 max-w-[210px] font-serif text-xl leading-tight text-[#470d20] sm:text-2xl">
-                      There&apos;s more to discover.
-                    </p>
-
-                    <Link
-                      href="/shop"
-                      className="group mt-5 inline-flex items-center gap-3 border-b border-[#470d20]/40 pb-2 font-mono text-[9px] tracking-[0.12em] text-[#470d20] transition-colors hover:border-[#64152f] hover:text-[#64152f]"
-                    >
-                      EXPLORE THE SHOP
-                      <ArrowUpRight
-                        size={14}
-                        className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      />
-                    </Link>
-                  </div>
+                  </Link>
                 </div>
-              ) : featuredProducts.length > 0 ? (
-                <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4">
-                  {featuredProducts.map((product, index) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      index={index}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <EmptyProducts message="Something special is on its way." />
-              )}
-            </div>
+              </div>
+            ) : featuredProducts.length > 0 ? (
+              <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4">
+                {featuredProducts.map((product, index) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    index={index}
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptyProducts message="Something special is on its way." />
+            )}
+          </div>
 
-            <div className="mt-12 flex justify-center">
-              <Link href="/shop" className={buttonPrimary}>
-                Discover the entire shop
-                <ArrowRight
-                  size={15}
-                  className="transition-transform group-hover:translate-x-1"
-                />
-              </Link>
-            </div>
+          <div className="mt-12 flex justify-center">
+            <Link href="/shop" className={buttonPrimary}>
+              Discover the entire shop
+              <ArrowRight
+                size={15}
+                className="transition-transform group-hover:translate-x-1"
+              />
+            </Link>
           </div>
         </div>
       </section>
