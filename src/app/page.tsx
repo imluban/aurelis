@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
 import { connection } from "next/server";
 import HomeHero from "@/components/home-hero";
+import CustomerReviews from "@/components/customer-reviews";
+import NewsletterSignup from "@/components/newsletter-signup";
 
 import {
   getStorefrontCatalogue,
@@ -434,7 +436,7 @@ async function HomeContent() {
         {/* Soft cream overlay */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-[#f1e8d8]/70"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[#f1e8d8]/40"
         />
 
         <div className="relative z-10 mx-auto max-w-[1440px]">
@@ -511,34 +513,48 @@ async function HomeContent() {
       </section>
 
       {/* BRAND STATEMENT */}
-      <section className="relative overflow-hidden bg-[#350817] px-5 py-24 text-[#f8f4ed] sm:px-8 sm:py-32 lg:px-16">
-        <div className="pointer-events-none absolute -right-24 -top-40 h-[420px] w-[420px] rounded-full border border-[#d2bea5]/10" />
-        <div className="pointer-events-none absolute -right-8 -top-24 h-[290px] w-[290px] rounded-full border border-[#d2bea5]/10" />
+      <section className="relative isolate overflow-hidden bg-[#350817] px-5 py-24 text-[#f8f4ed] sm:px-8 sm:py-32 lg:px-16 lg:py-36">
+        {/* Background image */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-20 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: "url('/images/brand/brand-statement-bg.webp')",
+          }}
+        />
 
-        <div className="relative mx-auto grid max-w-[1440px] gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
-          <div>
+        {/* Burgundy overlay */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(53,8,23,0.94)_0%,rgba(53,8,23,0.84)_40%,rgba(53,8,23,0.68)_100%)]"
+        />
+
+        <div className="relative mx-auto grid max-w-[1440px] gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-20">
+          {/* Introductory thought */}
+          <div className="lg:pt-3">
             <SectionLabel light>THE THOUGHT BEHIND AURELIS</SectionLabel>
 
-            <p className="mt-6 font-serif text-2xl italic text-[#e2cdb4] sm:text-3xl">
+            <p className="mt-7 font-serif text-2xl italic text-[#e2cdb4] sm:text-3xl">
               A little less ordinary.
             </p>
           </div>
 
+          {/* Main statement */}
           <div>
-            <h2 className="font-serif text-5xl leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
+            <h2 className="max-w-[850px] font-serif text-5xl leading-[1.04] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
               More meaning in
               <span className="block italic text-[#e2cdb4]">
                 everyday choices.
               </span>
             </h2>
 
-            <p className="mt-7 max-w-[520px] text-sm leading-7 text-[#f1e8d8]">
+            <p className="mt-8 max-w-[500px] text-sm leading-7 text-[#f1e8d8]/85">
               We believe shopping should feel like discovery. The right choice
               is not simply about what something does, but how it fits into your
               life. That&apos;s the thinking behind AURELIS.
             </p>
 
-            <Link href="/collections" className={`${buttonOutlineDark} mt-9`}>
+            <Link href="/collections" className={`${buttonOutlineDark} mt-10`}>
               Find your next discovery
               <ArrowRight
                 size={15}
@@ -550,8 +566,23 @@ async function HomeContent() {
       </section>
 
       {/* NEW ARRIVALS */}
-      <section className="bg-[#f1e8d8] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28">
-        <div className="mx-auto max-w-[1440px]">
+      <section className="relative isolate overflow-hidden bg-[#f1e8d8] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28">
+        {/* Cream background image */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-20 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: "url('/images/brand/new-arrivals-bg.webp')",
+          }}
+        />
+
+        {/* Soft cream overlay */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[#f1e8d8]/80"
+        />
+
+        <div className="relative z-10 mx-auto max-w-[1440px]">
           <SectionHeading
             eyebrow="FRESH FROM AURELIS"
             title={
@@ -592,38 +623,11 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* CLOSING BRAND MOMENT */}
-      <section className="relative overflow-hidden bg-[#470d20] px-5 py-24 text-center text-[#f8f4ed] sm:px-8 sm:py-32">
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="select-none font-serif text-[26vw] leading-none tracking-[-0.08em] text-white/[0.035]">
-            A
-          </span>
-        </div>
+      {/* CUSTOMER REVIEWS */}
+      <CustomerReviews />
 
-        <div className="relative mx-auto max-w-[850px]">
-          <SectionLabel light>BEYOND ORDINARY, WITHIN REACH.</SectionLabel>
-
-          <h2 className="mt-7 font-serif text-5xl leading-[1.02] tracking-[-0.05em] sm:text-7xl lg:text-8xl">
-            Your next
-            <span className="block italic text-[#e2cdb4]">
-              discovery awaits.
-            </span>
-          </h2>
-
-          <p className="mx-auto mt-7 max-w-[430px] text-sm leading-7 text-[#f1e8d8]">
-            Take a look around. Find something unexpected. Make the everyday a
-            little more extraordinary.
-          </p>
-
-          <Link href="/shop" className={`${buttonLight} mt-10`}>
-            Start discovering
-            <ArrowUpRight
-              size={16}
-              className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"
-            />
-          </Link>
-        </div>
-      </section>
+      {/* NEWSLETTER SIGNUP */}
+      <NewsletterSignup />
     </main>
   );
 }
