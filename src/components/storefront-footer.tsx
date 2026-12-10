@@ -40,13 +40,12 @@ export default function StorefrontFooter() {
               aria-label="AURELIS home"
               className="relative left-[-4.5px] inline-flex transition-opacity duration-300 hover:opacity-75"
             >
-              <Image
+              <img
                 src="/aurelis-logo-cream.png"
                 alt="AURELIS"
                 width={240}
                 height={80}
                 className="h-auto w-[170px] object-contain object-left"
-                priority={false}
               />
             </Link>
 
@@ -139,14 +138,13 @@ export default function StorefrontFooter() {
 
             {/* Mobile vertical AURELIS wordmark */}
             <div className="relative -mr-20 min-h-[390px] overflow-hidden sm:hidden">
-              <Image
+              <img
                 src="/aurelis-logo-cream.png"
                 alt=""
                 aria-hidden="true"
                 width={1600}
                 height={500}
                 className="absolute left-1/2 top-[50%] !h-auto !w-[420px] !max-w-none -translate-x-1/2 -translate-y-1/2 rotate-[270deg] object-contain opacity-[0.35]"
-                priority
               />
               <div
                 aria-hidden="true"
@@ -158,7 +156,7 @@ export default function StorefrontFooter() {
 
         {/* Desktop oversized AURELIS wordmark */}
         <div className="relative mx-auto mt-4 hidden aspect-[5.3/1] w-full max-w-[1500px] sm:block">
-          <Image
+          <img
             src="/aurelis-logo-cream.png"
             alt=""
             aria-hidden="true"

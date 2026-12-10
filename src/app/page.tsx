@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import HomeHero from "@/components/home-hero";
 import CustomerReviews from "@/components/customer-reviews";
 import NewsletterSignup from "@/components/newsletter-signup";
+import HomeLoadingScreen from "@/components/home-loading-screen";
 
 import {
   getStorefrontCatalogue,
@@ -263,24 +264,6 @@ function CategoryCard({
         </div>
       </div>
     </Link>
-  );
-}
-
-function HomeLoading() {
-  return (
-    <main className="min-h-screen bg-[#f8f4ed]">
-      <div className="h-[650px] animate-pulse bg-[#350817] sm:h-[720px]" />
-      <div className="mx-auto max-w-[1440px] space-y-5 px-5 py-20">
-        <div className="h-4 w-32 animate-pulse bg-[#e8dece]" />
-        <div className="h-12 max-w-xl animate-pulse bg-[#e8dece]" />
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="aspect-square animate-pulse bg-[#e8dece]" />
-          <div className="aspect-square animate-pulse bg-[#e8dece]" />
-          <div className="aspect-square animate-pulse bg-[#e8dece]" />
-          <div className="aspect-square animate-pulse bg-[#e8dece]" />
-        </div>
-      </div>
-    </main>
   );
 }
 
@@ -634,8 +617,11 @@ async function HomeContent() {
 
 export default function Home() {
   return (
-    <Suspense fallback={<HomeLoading />}>
-      <HomeContent />
-    </Suspense>
+    <>
+      <HomeLoadingScreen />
+      <Suspense>
+        <HomeContent />
+      </Suspense>
+    </>
   );
 }

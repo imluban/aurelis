@@ -392,3 +392,17 @@ textarea::placeholder {
     scroll-padding-top: 90px;
   }
 }
+
+@keyframes aurelisFade {
+  0% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 0.85;
+  }
+
+  100% {
+    opacity: 0.45;
+  }
+}
