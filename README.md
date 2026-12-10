@@ -1,2 +1,2 @@
 ## Beyond Ordinary, Within Reach.
-something tremendous is about to unleash!
+sth tremendous is about to unleash!
