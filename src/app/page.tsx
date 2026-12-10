@@ -319,12 +319,12 @@ async function HomeContent() {
         {/* Cream overlay */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-[#f1e8d8]/65"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[#f1e8d8]/70"
         />
 
         <div className="relative z-10 mx-auto grid max-w-[1440px] gap-9 md:grid-cols-[0.8fr_1.5fr] md:items-stretch">
           {/* Editorial label */}
-          <div className="md:border-r md:border-[#b9a58a]/60 md:pr-9">
+          <div className="md:border-r md:border-[#b9a58a]/60 md:pr-9 pt-45">
             <SectionLabel>A DIFFERENT KIND OF DISCOVERY</SectionLabel>
 
             <div className="mt-5 flex items-center gap-3 text-[#8b705e]">
@@ -363,7 +363,7 @@ async function HomeContent() {
         />
 
         {/* Dark wine overlay for consistent contrast */}
-        <div className="pointer-events-none absolute inset-0 z-[-1] bg-[#350817]/5" />
+        <div className="pointer-events-none absolute inset-0 z-[-1] bg-[#350817]/1" />
 
         {/* Subtle depth around the edges */}
         <div className="pointer-events-none absolute inset-0 z-[-1] bg-gradient-to-b from-[#250711]/45 via-transparent to-[#250711]/55" />

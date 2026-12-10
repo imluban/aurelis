@@ -253,11 +253,7 @@ export default function StorefrontCatalogue({
         <div className="mx-auto max-w-[1440px]">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-5 border-b border-[#470d20]/15 pb-6">
             <div>
-              <p className="font-mono text-[9px] tracking-[0.2em] text-[#6b514b]">
-                {isCollections ? "THE AURELIS EDIT" : "SELECTED FOR YOU"}
-              </p>
-
-              <h2 className="mt-3 font-serif text-4xl tracking-[-0.035em]">
+              <h2 className="mt-3 font-serif text-4xl tracking-[-0.035em] pt-3">
                 {isCollections
                   ? "Discover the pieces."
                   : "Inside this collection."}

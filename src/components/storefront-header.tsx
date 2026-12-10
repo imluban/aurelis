@@ -58,6 +58,7 @@ export default function StorefrontHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
+  const [promoTabVisible, setPromoTabVisible] = useState(true);
 
   const headerRef = useRef<HTMLElement>(null);
   const hoverCloseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -159,9 +160,40 @@ export default function StorefrontHeader() {
 
   return (
     <>
+      {/* ANNOUNCEMENT BAR */}
+      <div className="fixed inset-x-0 top-0 z-[60] flex h-[30px] items-center justify-center bg-[#350817] px-8 text-center text-[#f1e8d8]">
+        <Link
+          href="/offers"
+          className="font-mono text-[8px] font-medium tracking-[0.13em] transition-colors hover:text-[#d2bea5] sm:text-[9px]"
+        >
+          THE AURELIS EDIT · ENJOY UP TO 30% OFF SELECTED FINDS
+        </Link>
+      </div>
+
+      {/* FIXED PROMOTIONAL TAB */}
+      {promoTabVisible && (
+        <div className="fixed left-0 top-[58%] z-[55] flex -translate-y-1/2 flex-col items-center rounded-r-md bg-[#d2bea5] px-2 py-3 text-[#350817] shadow-[0_5px_25px_rgba(35,5,15,0.18)] sm:px-2.5">
+          <button
+            type="button"
+            aria-label="Close promotion"
+            onClick={() => setPromoTabVisible(false)}
+            className="mb-3 flex h-5 w-5 items-center justify-center transition-opacity hover:opacity-60"
+          >
+            <X size={15} />
+          </button>
+
+          <Link
+            href="/offers"
+            className="font-mono text-[9px] font-bold tracking-[0.14em] uppercase [writing-mode:vertical-rl] rotate-180"
+          >
+            UP TO 30% OFF
+          </Link>
+        </div>
+      )}
+
       <header
         ref={headerRef}
-        className="fixed top-3 left-1/2 z-50 w-[calc(100%-24px)] max-w-[1160px] -translate-x-1/2 rounded-full border border-[#d2bea5]/55 bg-[#f1e8d8]/85 text-[#470d20] shadow-[0_12px_45px_rgba(35,5,15,0.18)] backdrop-blur-2xl sm:w-[calc(100%-48px)] lg:w-[calc(100%-100px)]"
+        className="fixed top-[38px] left-1/2 z-50 w-[calc(100%-24px)] max-w-[1160px] -translate-x-1/2 rounded-full border border-[#d2bea5]/55 bg-[#f1e8d8]/85 text-[#470d20] shadow-[0_12px_45px_rgba(35,5,15,0.18)] backdrop-blur-2xl sm:w-[calc(100%-48px)] lg:w-[calc(100%-100px)]"
       >
         {/* MAIN NAVIGATION */}
         <div className="mx-auto flex h-[62px] items-center justify-between rounded-full px-2.5 sm:px-5 lg:px-7">

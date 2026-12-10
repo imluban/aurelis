@@ -81,7 +81,7 @@ export default function ShopExperience({
   return (
     <main className="min-h-screen bg-[#f8f4ed] text-[#470d20]">
       {/* SHOP INTRODUCTION */}
-      <section className="relative overflow-hidden bg-[#350817] px-5 py-16 text-[#f1e8d8] sm:px-8 sm:py-20 lg:px-16 lg:py-24">
+      <section className="relative overflow-hidden bg-[#350817] px-5 pt-32 pb-16 text-[#f1e8d8] sm:px-8 sm:pt-36 sm:pb-20 lg:px-16 lg:pb-24">
         <div className="absolute -top-32 right-[-5%] h-[420px] w-[420px] rounded-full border border-[#d2bea5]/10" />
         <div className="absolute -top-20 right-[2%] h-[300px] w-[300px] rounded-full border border-[#d2bea5]/10" />
 
@@ -110,14 +110,6 @@ export default function ShopExperience({
               Explore a considered collection of pieces for your style, your
               space, and everything in between.
             </p>
-          </div>
-
-          <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/15 pt-6 font-mono text-[9px] tracking-[0.15em] text-[#d2bea5]">
-            <span>FASHION</span>
-            <span>ELECTRONICS</span>
-            <span>HOME</span>
-            <span>BEAUTY</span>
-            <span>LIFESTYLE</span>
           </div>
         </div>
       </section>
@@ -321,7 +313,7 @@ export default function ShopExperience({
                         href={`/products/${product.slug}`}
                         className="block"
                       >
-                        <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#e8dece]">
+                        <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#e8dece]">
                           {product.image ? (
                             <img
                               src={product.image}
