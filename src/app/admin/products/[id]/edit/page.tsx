@@ -1033,13 +1033,16 @@ function EditProductPageContent() {
         if (insertAttributesError) throw insertAttributesError;
       }
 
-      // Replace product variants with the edited variant set.
-      const { error: deleteVariantsError } = await supabase
-        .from("product_variants")
-        .delete()
-        .eq("product_id", productId);
+      // Save variants without deleting existing records first.
+      // This preserves database IDs and prevents losing saved variants
+      // if an insert or update fails.
+      const { data: currentVariantRows, error: currentVariantsError } =
+        await supabase
+          .from("product_variants")
+          .select("id")
+          .eq("product_id", productId);
 
-      if (deleteVariantsError) throw deleteVariantsError;
+      if (currentVariantsError) throw currentVariantsError;
 
       const variantRows = variants.map((variant, index) => {
         const variantPrice =
@@ -1051,6 +1054,7 @@ function EditProductPageContent() {
             : Number(variant.compareAtPrice);
 
         return {
+          id: variant.id,
           product_id: productId,
           variant_name: variant.variant_name.trim(),
           option_values: variant.option_values,
@@ -1069,20 +1073,35 @@ function EditProductPageContent() {
       });
 
       if (variantRows.length > 0) {
-        const { error: insertVariantsError } = await supabase
+        // Update existing variants and insert newly generated variants.
+        const { error: saveVariantsError } = await supabase
           .from("product_variants")
-          .insert(variantRows);
+          .upsert(variantRows, { onConflict: "id" });
 
-        if (insertVariantsError) throw insertVariantsError;
-      } else {
-        // No variants: preserve the manually entered product stock.
-        const { error: stockUpdateError } = await supabase
-          .from("products")
-          .update({ stock_quantity: numericStock })
-          .eq("id", productId);
-
-        if (stockUpdateError) throw stockUpdateError;
+        if (saveVariantsError) throw saveVariantsError;
       }
+
+      // Delete only variants that were removed in the editor.
+      const retainedVariantIds = new Set(
+        variantRows.map((variant) => variant.id),
+      );
+
+      const removedVariantIds = (currentVariantRows ?? [])
+        .map((variant) => variant.id)
+        .filter((id) => !retainedVariantIds.has(id));
+
+      if (removedVariantIds.length > 0) {
+        const { error: removeVariantsError } = await supabase
+          .from("product_variants")
+          .delete()
+          .eq("product_id", productId)
+          .in("id", removedVariantIds);
+
+        if (removeVariantsError) throw removeVariantsError;
+      }
+
+      // If there are no variants, the product-level stock remains
+      // the manually entered quantity saved above.
 
       // Remove storage files for images removed from the gallery.
       const removedStoragePaths = removedGallery

@@ -56,6 +56,16 @@ function buildCombinations(
   );
 }
 
+// Sort option keys so the same combination always produces the same key,
+// regardless of the order in which JSON keys were returned by the database.
+function getCombinationKey(optionValues: Record<string, string>) {
+  return JSON.stringify(
+    Object.fromEntries(
+      Object.entries(optionValues).sort(([a], [b]) => a.localeCompare(b)),
+    ),
+  );
+}
+
 const inputClass =
   "w-full rounded-lg border border-[#e4d9cf] bg-[#fffdfa] px-3 py-2.5 text-sm text-[#3b1020] placeholder:text-[#a7958b] outline-none transition focus:border-[#b58a62] focus:ring-2 focus:ring-[#b58a62]/10";
 
@@ -77,10 +87,16 @@ export default function ProductVariantsEditor({
       return;
     }
 
-    const invalidGroup = groups.find(
-      (group) =>
-        !group.name.trim() ||
-        group.values.filter((value) => value.trim()).length === 0,
+    const normalizedGroups = groups.map((group) => ({
+      ...group,
+      name: group.name.trim(),
+      values: [
+        ...new Set(group.values.map((value) => value.trim()).filter(Boolean)),
+      ],
+    }));
+
+    const invalidGroup = normalizedGroups.find(
+      (group) => !group.name || group.values.length === 0,
     );
 
     if (invalidGroup) {
@@ -88,8 +104,8 @@ export default function ProductVariantsEditor({
       return;
     }
 
-    const duplicateNames = groups
-      .map((group) => group.name.trim().toLowerCase())
+    const duplicateNames = normalizedGroups
+      .map((group) => group.name.toLowerCase())
       .filter((name, index, all) => all.indexOf(name) !== index);
 
     if (duplicateNames.length > 0) {
@@ -97,15 +113,22 @@ export default function ProductVariantsEditor({
       return;
     }
 
+    const nextCombinations = buildCombinations(normalizedGroups);
+
+    if (nextCombinations.length === 0) {
+      alert("Add at least one value to your option groups.");
+      return;
+    }
+
     const existingVariants = new Map(
       variants.map((variant) => [
-        JSON.stringify(variant.option_values),
+        getCombinationKey(variant.option_values ?? {}),
         variant,
       ]),
     );
 
-    const nextVariants = combinations.map((optionValues, index) => {
-      const existing = existingVariants.get(JSON.stringify(optionValues));
+    const nextVariants = nextCombinations.map((optionValues, index) => {
+      const existing = existingVariants.get(getCombinationKey(optionValues));
 
       if (existing) {
         return {
@@ -135,10 +158,14 @@ export default function ProductVariantsEditor({
 
   function addOptionGroup() {
     const name = groupName.trim();
-    const values = groupValues
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean);
+    const values = [
+      ...new Set(
+        groupValues
+          .split(",")
+          .map((value) => value.trim())
+          .filter(Boolean),
+      ),
+    ];
 
     if (!name || values.length === 0) {
       alert("Enter an option name and at least one value.");
@@ -159,7 +186,7 @@ export default function ProductVariantsEditor({
       {
         id: crypto.randomUUID(),
         name,
-        values: [...new Set(values)],
+        values,
       },
     ]);
 
@@ -168,15 +195,17 @@ export default function ProductVariantsEditor({
   }
 
   function updateGroupValues(id: string, value: string) {
-    const values = value
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
+    const values = [
+      ...new Set(
+        value
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean),
+      ),
+    ];
 
     onGroupsChange(
-      groups.map((group) =>
-        group.id === id ? { ...group, values: [...new Set(values)] } : group,
-      ),
+      groups.map((group) => (group.id === id ? { ...group, values } : group)),
     );
   }
 
@@ -224,7 +253,6 @@ export default function ProductVariantsEditor({
 
   return (
     <div className="space-y-6 text-[#3b1020]">
-      {/* Product Options */}
       <div className="rounded-xl border border-[#e8ded5] bg-[#fffdfa] p-5 sm:p-6">
         <div className="mb-5">
           <h3 className="text-base font-semibold text-[#3b1020]">
@@ -296,7 +324,6 @@ export default function ProductVariantsEditor({
         )}
       </div>
 
-      {/* Generated Variants */}
       <div className="rounded-xl border border-[#e8ded5] bg-[#fffdfa] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -318,6 +345,13 @@ export default function ProductVariantsEditor({
             Generate Variants
           </button>
         </div>
+
+        {groups.length > 0 && (
+          <p className="mt-3 text-xs text-[#8b7168]">
+            {combinations.length} possible combination
+            {combinations.length === 1 ? "" : "s"} from your current options.
+          </p>
+        )}
 
         {variants.length > 0 && (
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-b border-[#eee5dc] pb-4 text-sm text-[#8b7168]">
