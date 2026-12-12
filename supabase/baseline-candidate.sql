@@ -38,7 +38,7 @@ BEGIN
 END;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."set_updated_at"() TO PUBLIC;
+REVOKE ALL ON FUNCTION "public"."set_updated_at"() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION "public"."set_updated_at"() FROM "postgres";
 
@@ -94,7 +94,7 @@ BEGIN
 END;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."sync_product_cover_image"() TO PUBLIC;
+REVOKE ALL ON FUNCTION "public"."sync_product_cover_image"() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION "public"."sync_product_cover_image"() FROM "postgres";
 
@@ -141,7 +141,7 @@ BEGIN
 END;
 $function$;
 
-GRANT EXECUTE ON FUNCTION "public"."sync_product_variant_stock"() TO PUBLIC;
+REVOKE ALL ON FUNCTION "public"."sync_product_variant_stock"() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION "public"."sync_product_variant_stock"() FROM "postgres";
 
@@ -739,3 +739,63 @@ CREATE POLICY "Admins can view product images" ON "storage"."objects"
 -- Source: .\supabase\schemas\public\default_privileges.sql
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" REVOKE ALL ON FUNCTIONS FROM PUBLIC;
 
+
+-- AURELIS: Automatically enable RLS on newly created public tables.
+-- Installed after the baseline objects so it protects future DDL.
+
+CREATE OR REPLACE FUNCTION public.rls_auto_enable()
+RETURNS event_trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog'
+AS $function$
+DECLARE
+  cmd record;
+  tbl name;
+BEGIN
+  FOR cmd IN
+    SELECT *
+    FROM pg_event_trigger_ddl_commands()
+    WHERE command_tag IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')
+      AND object_type IN ('table','partitioned table')
+  LOOP
+    IF cmd.schema_name IS NOT NULL
+       AND cmd.schema_name IN ('public')
+       AND cmd.schema_name NOT IN ('pg_catalog','information_schema')
+       AND cmd.schema_name NOT LIKE 'pg_toast%'
+       AND cmd.schema_name NOT LIKE 'pg_temp%' THEN
+      BEGIN
+        SELECT c.relname
+        INTO tbl
+        FROM pg_catalog.pg_class c
+        WHERE c.oid = cmd.objid;
+
+        EXECUTE format(
+          'alter table if exists %I.%I enable row level security',
+          cmd.schema_name,
+          tbl
+        );
+
+        RAISE LOG 'rls_auto_enable: enabled RLS on %', cmd.object_identity;
+      EXCEPTION
+        WHEN OTHERS THEN
+          RAISE LOG 'rls_auto_enable: failed to enable RLS on %', cmd.object_identity;
+      END;
+    ELSE
+      RAISE LOG 'rls_auto_enable: skip % (either system schema or not in enforced list: %.)',
+        cmd.object_identity,
+        cmd.schema_name;
+    END IF;
+  END LOOP;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.rls_auto_enable()
+FROM PUBLIC, anon, authenticated, service_role;
+
+GRANT EXECUTE ON FUNCTION public.rls_auto_enable() TO postgres;
+
+CREATE EVENT TRIGGER ensure_rls
+  ON ddl_command_end
+  WHEN TAG IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')
+  EXECUTE FUNCTION public.rls_auto_enable();
