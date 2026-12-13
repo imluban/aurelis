@@ -1101,7 +1101,7 @@ function EditProductPageContent() {
       }
 
       // If there are no variants, the product-level stock remains
-      // the manually entered quantity saved above.
+      // the manually entered quantity saved above.g
 
       // Remove storage files for images removed from the gallery.
       const removedStoragePaths = removedGallery

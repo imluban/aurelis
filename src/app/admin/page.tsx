@@ -7,7 +7,7 @@ import {
   Package,
   ShoppingBag,
   Layers3,
-  Image,
+  Image as ImageIcon,
   LogOut,
   LayoutDashboard,
   ExternalLink,
@@ -229,20 +229,16 @@ export default function AdminDashboardPage() {
               </div>
             </Link>
 
-            <Link
-              href="/admin/categories"
-              className="group flex min-h-[210px] flex-col justify-between border border-[#470d20]/15 bg-white/60 p-8 transition-colors hover:bg-white"
-            >
+            <div className="flex min-h-[210px] flex-col justify-between border border-[#470d20]/15 bg-white/60 p-8">
               <div className="flex items-start justify-between">
                 <Layers3
                   size={25}
                   strokeWidth={1.3}
                   className="text-[#9b806b]"
                 />
-                <ArrowUpRight
-                  size={20}
-                  className="text-[#9b806b] transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
-                />
+                <span className="border border-[#470d20]/15 px-3 py-1.5 font-mono text-[9px] tracking-[0.15em] text-[#79534f]">
+                  COMING NEXT
+                </span>
               </div>
 
               <div>
@@ -251,7 +247,7 @@ export default function AdminDashboardPage() {
                   Organise your store collections.
                 </p>
               </div>
-            </Link>
+            </div>
 
             <div className="flex min-h-[180px] flex-col justify-between border border-[#470d20]/10 bg-white/40 p-7 opacity-70">
               <ShoppingBag size={23} strokeWidth={1.3} />
@@ -264,7 +260,7 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="flex min-h-[180px] flex-col justify-between border border-[#470d20]/10 bg-white/40 p-7 opacity-70">
-              <Image size={23} strokeWidth={1.3} />
+              <ImageIcon size={23} strokeWidth={1.3} />
               <div>
                 <h3 className="font-serif text-2xl">Media library</h3>
                 <p className="mt-2 text-xs text-[#350817]/55">
