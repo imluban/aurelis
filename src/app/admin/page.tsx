@@ -259,6 +259,7 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
+
             <div className="flex min-h-[180px] flex-col justify-between border border-[#470d20]/10 bg-white/40 p-7 opacity-70">
               <ImageIcon size={23} strokeWidth={1.3} />
               <div>
