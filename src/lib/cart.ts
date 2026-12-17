@@ -1,5 +1,10 @@
+
 export type CartItem = {
+  /** Unique cart-line ID: product ID for simple products, product:variant for variants. */
   id: string;
+  productId: string;
+  variantId: string | null;
+  variantName: string | null;
   slug: string;
   name: string;
   price: number;
@@ -18,20 +23,44 @@ export function readCart(): CartItem[] {
     const parsed: unknown = JSON.parse(saved);
     if (!Array.isArray(parsed)) return [];
 
-    return parsed.filter(
-      (item): item is CartItem =>
-        item !== null &&
-        typeof item === "object" &&
-        typeof item.id === "string" &&
-        typeof item.slug === "string" &&
-        typeof item.name === "string" &&
-        typeof item.price === "number" &&
-        typeof item.image === "string" &&
-        typeof item.quantity === "number" &&
-        Number.isFinite(item.price) &&
-        Number.isFinite(item.quantity) &&
-        item.quantity > 0,
-    );
+    return parsed.flatMap((item): CartItem[] => {
+      if (
+        !item ||
+        typeof item !== "object" ||
+        typeof item.id !== "string" ||
+        typeof item.slug !== "string" ||
+        typeof item.name !== "string" ||
+        typeof item.price !== "number" ||
+        typeof item.image !== "string" ||
+        typeof item.quantity !== "number" ||
+        !Number.isFinite(item.price) ||
+        !Number.isFinite(item.quantity) ||
+        item.quantity < 1
+      ) {
+        return [];
+      }
+
+      // Migrate older cart entries that only stored the product ID.
+      const legacy = item as Partial<CartItem>;
+      const productId =
+        typeof legacy.productId === "string" ? legacy.productId : item.id;
+
+      return [
+        {
+          id: item.id,
+          productId,
+          variantId:
+            typeof legacy.variantId === "string" ? legacy.variantId : null,
+          variantName:
+            typeof legacy.variantName === "string" ? legacy.variantName : null,
+          slug: item.slug,
+          name: item.name,
+          price: item.price,
+          image: item.image,
+          quantity: Math.min(10, Math.floor(item.quantity)),
+        },
+      ];
+    });
   } catch {
     return [];
   }

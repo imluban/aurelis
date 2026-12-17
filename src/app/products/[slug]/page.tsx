@@ -32,8 +32,6 @@ async function ProductContent({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  // Product pricing and availability may depend on the current time.
-  // Render this part at request time instead of during prerendering.
   await connection();
 
   const { slug } = await params;
@@ -54,12 +52,21 @@ async function ProductContent({
     .sort((a, b) => {
       const aSameCategory = a.category === product.category ? 1 : 0;
       const bSameCategory = b.category === product.category ? 1 : 0;
-
       return bSameCategory - aSameCategory;
     })
     .slice(0, 3);
 
-  return <ProductDetail product={product} relatedProducts={relatedProducts} />;
+  const variants = catalogue.variants.filter(
+    (variant) => variant.productId === product.id,
+  );
+
+  return (
+    <ProductDetail
+      product={product}
+      relatedProducts={relatedProducts}
+      variants={variants}
+    />
+  );
 }
 
 export default function ProductPage({

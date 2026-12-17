@@ -1,0 +1,226 @@
+import { NextResponse } from "next/server";
+
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  getSteadfastDistrictById,
+  getSteadfastPoliceStationById,
+  isCustomerSelectablePoliceStation,
+} from "@/lib/steadfast-locations";
+
+type CheckoutItem = {
+  productId: string;
+  variantId?: string | null;
+  quantity: number;
+};
+
+type CheckoutBody = {
+  customerName?: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  deliveryAddress?: string;
+  districtId?: string | number;
+  policeStationId?: string | number;
+  deliveryMethod?: string;
+  paymentMethod?: string;
+  customerNote?: string;
+  items?: CheckoutItem[];
+};
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function errorResponse(message: string, status = 400) {
+  return NextResponse.json({ success: false, message }, { status });
+}
+
+export async function POST(request: Request) {
+  try {
+    let body: CheckoutBody;
+
+    try {
+      body = (await request.json()) as CheckoutBody;
+    } catch {
+      return errorResponse("Invalid request. Please refresh and try again.");
+    }
+
+    const customerName = body.customerName?.trim() ?? "";
+    const customerPhone = body.customerPhone?.trim() ?? "";
+    const customerEmail = body.customerEmail?.trim().toLowerCase() ?? "";
+    const deliveryAddress = body.deliveryAddress?.trim() ?? "";
+    const customerNote = body.customerNote?.trim() ?? "";
+
+    const districtId = Number(body.districtId);
+    const policeStationId = Number(body.policeStationId);
+
+    if (customerName.length < 2 || customerName.length > 120) {
+      return errorResponse("Please enter a valid full name.");
+    }
+
+    if (!/^01[0-9]{9}$/.test(customerPhone)) {
+      return errorResponse("Please enter a valid Bangladeshi phone number.");
+    }
+
+    if (customerEmail.length > 254 || !EMAIL_PATTERN.test(customerEmail)) {
+      return errorResponse("Please enter a valid email address.");
+    }
+
+    if (!deliveryAddress || deliveryAddress.length > 1000) {
+      return errorResponse("Please enter your full delivery address.");
+    }
+
+    if (
+      !Number.isInteger(districtId) ||
+      districtId <= 0 ||
+      !Number.isInteger(policeStationId) ||
+      policeStationId <= 0
+    ) {
+      return errorResponse("Please select your district and police station.");
+    }
+
+    if (
+      body.deliveryMethod !== "standard" &&
+      body.deliveryMethod !== "express"
+    ) {
+      return errorResponse("Please select a valid delivery method.");
+    }
+
+    const paymentMethod =
+      body.paymentMethod === "bank" ? "bank_transfer" : body.paymentMethod;
+
+    if (
+      paymentMethod !== "cod" &&
+      paymentMethod !== "bkash" &&
+      paymentMethod !== "nagad" &&
+      paymentMethod !== "bank_transfer"
+    ) {
+      return errorResponse("Please select a valid payment method.");
+    }
+
+    if (customerNote.length > 2000) {
+      return errorResponse("Your order note is too long.");
+    }
+
+    if (
+      !Array.isArray(body.items) ||
+      body.items.length < 1 ||
+      body.items.length > 50
+    ) {
+      return errorResponse("Your shopping bag is empty or invalid.");
+    }
+
+    const items: CheckoutItem[] = [];
+
+    for (const item of body.items) {
+      if (
+        !item ||
+        typeof item.productId !== "string" ||
+        !UUID_PATTERN.test(item.productId)
+      ) {
+        return errorResponse("An item in your shopping bag is invalid.");
+      }
+
+      if (
+        item.variantId != null &&
+        (typeof item.variantId !== "string" ||
+          !UUID_PATTERN.test(item.variantId))
+      ) {
+        return errorResponse("A product variant in your bag is invalid.");
+      }
+
+      if (
+        !Number.isInteger(item.quantity) ||
+        item.quantity < 1 ||
+        item.quantity > 10
+      ) {
+        return errorResponse("A product quantity is invalid.");
+      }
+
+      items.push({
+        productId: item.productId,
+        variantId: item.variantId ?? null,
+        quantity: item.quantity,
+      });
+    }
+
+    const district = getSteadfastDistrictById(districtId);
+
+    if (!district) {
+      return errorResponse("Please select a valid district.");
+    }
+
+    const policeStation = getSteadfastPoliceStationById(
+      districtId,
+      policeStationId,
+    );
+
+    if (!policeStation || !isCustomerSelectablePoliceStation(policeStation)) {
+      return errorResponse(
+        "Please select a valid police station for your district.",
+      );
+    }
+
+    const supabase = createAdminClient();
+
+    const { data, error } = await supabase.rpc("create_storefront_order", {
+      p_customer_name: customerName,
+      p_customer_phone: customerPhone,
+      p_customer_email: customerEmail,
+      p_delivery_address: deliveryAddress,
+      p_district_name: district.name,
+      p_district_id: districtId,
+      p_police_station_name: policeStation.name,
+      p_police_station_id: policeStationId,
+      p_delivery_method: body.deliveryMethod,
+      p_payment_method: paymentMethod,
+      p_customer_note: customerNote || null,
+      p_items: items,
+    });
+
+    if (error) {
+      console.error("Storefront order creation failed:", error);
+
+      return errorResponse(
+        "We couldn't place your order. Please check product availability and try again.",
+        400,
+      );
+    }
+
+    const order = data as {
+      order_id?: string;
+      order_number?: string;
+      subtotal_paisa?: number;
+      delivery_fee_paisa?: number;
+      total_paisa?: number;
+      payment_status?: string;
+    } | null;
+
+    if (!order?.order_number) {
+      console.error("Order RPC returned an unexpected response:", data);
+
+      return errorResponse(
+        "Your order could not be confirmed. Please contact support before trying again.",
+        500,
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      order: {
+        orderNumber: order.order_number,
+        subtotalPaisa: order.subtotal_paisa,
+        deliveryFeePaisa: order.delivery_fee_paisa,
+        totalPaisa: order.total_paisa,
+        paymentStatus: order.payment_status,
+      },
+    });
+  } catch (error) {
+    console.error("Unexpected checkout API error:", error);
+
+    return errorResponse(
+      "Something went wrong while placing your order. Please try again.",
+      500,
+    );
+  }
+}

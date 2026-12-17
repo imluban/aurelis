@@ -14,33 +14,59 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { formatPrice, type Product } from "@/lib/products";
+import type { StorefrontVariant } from "@/lib/catalogue";
 
 type ProductDetailProps = {
   product: Product;
   relatedProducts: Product[];
+  variants: StorefrontVariant[];
 };
 
 export default function ProductDetail({
   product,
   relatedProducts,
+  variants,
 }: ProductDetailProps) {
   const [quantity, setQuantity] = useState(1);
+  const [selectedVariantId, setSelectedVariantId] = useState(
+    variants[0]?.id ?? "",
+  );
   const [added, setAdded] = useState(false);
   const [message, setMessage] = useState("");
   const { addItem } = useCart();
 
-  const isAvailable = product.availability === "Available";
+  const selectedVariant =
+    variants.find((variant) => variant.id === selectedVariantId) ?? null;
+
+  const currentPrice = selectedVariant?.price ?? product.price;
+  const currentImage = selectedVariant?.image || product.image;
+
+  const isAvailable = selectedVariant
+    ? selectedVariant.stockQuantity > 0
+    : product.availability === "Available";
 
   function addToBag() {
     if (!isAvailable) return;
 
+    if (variants.length > 0 && !selectedVariant) {
+      setMessage("Please select an option first.");
+      return;
+    }
+
+    const cartId = selectedVariant
+      ? `${product.id}:${selectedVariant.id}`
+      : product.id;
+
     addItem(
       {
-        id: product.id,
+        id: cartId,
+        productId: product.id,
+        variantId: selectedVariant?.id ?? null,
+        variantName: selectedVariant?.name ?? null,
         slug: product.slug,
         name: product.name,
-        price: product.price,
-        image: product.image,
+        price: currentPrice,
+        image: currentImage,
       },
       quantity,
     );
@@ -78,9 +104,9 @@ export default function ProductDetail({
         {/* IMAGE */}
         <div>
           <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#e8dece]">
-            {product.image ? (
+            {currentImage ? (
               <img
-                src={product.image}
+                src={currentImage}
                 alt={product.name}
                 className="h-full w-full object-cover"
                 fetchPriority="high"
@@ -132,10 +158,10 @@ export default function ProductDetail({
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <span className="text-xl font-semibold">
-              {formatPrice(product.price)}
+              {formatPrice(currentPrice)}
             </span>
 
-            {product.oldPrice !== null && (
+            {!selectedVariant && product.oldPrice !== null && (
               <>
                 <span className="text-base text-[#9a8980] line-through">
                   {formatPrice(product.oldPrice)}
@@ -153,6 +179,48 @@ export default function ProductDetail({
             {product.description}
           </p>
 
+          {/* VARIANT SELECTOR */}
+          {variants.length > 0 && (
+            <div className="mt-8">
+              <label
+                htmlFor="product-variant"
+                className="mb-3 block font-mono text-[9px] tracking-[0.15em] text-[#8b6d66]"
+              >
+                SELECT AN OPTION
+              </label>
+
+              <select
+                id="product-variant"
+                value={selectedVariantId}
+                onChange={(event) => {
+                  setSelectedVariantId(event.target.value);
+                  setQuantity(1);
+                  setMessage("");
+                  setAdded(false);
+                }}
+                className="w-full rounded-xl border border-[#470d20]/20 bg-white/70 px-4 py-4 text-sm text-[#470d20] outline-none transition focus:border-[#470d20]"
+              >
+                {variants.map((variant) => (
+                  <option key={variant.id} value={variant.id}>
+                    {variant.name}
+                    {variant.stockQuantity <= 0 ? " — Sold out" : ""}
+                    {variant.price !== null
+                      ? ` — ${formatPrice(variant.price)}`
+                      : ""}
+                  </option>
+                ))}
+              </select>
+
+              {selectedVariant && (
+                <p className="mt-2 text-xs text-[#8b6d66]">
+                  {selectedVariant.stockQuantity > 0
+                    ? `${selectedVariant.stockQuantity} available`
+                    : "This option is currently sold out"}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* AVAILABILITY */}
           <div className="mt-8 flex items-center gap-3">
             <span
@@ -161,7 +229,7 @@ export default function ProductDetail({
               }`}
             />
             <span className="font-mono text-[9px] tracking-[0.13em] text-[#76645d]">
-              {product.availability.toUpperCase()}
+              {isAvailable ? "AVAILABLE" : "SOLD OUT"}
             </span>
           </div>
 
@@ -171,7 +239,7 @@ export default function ProductDetail({
               QUANTITY
             </p>
 
-            <div className="flex h-12 w-fit items-center border border-[#470d20]/25">
+            <div className="flex h-12 w-fit items-center rounded-xl border border-[#470d20]/25">
               <button
                 type="button"
                 onClick={() =>
@@ -179,7 +247,7 @@ export default function ProductDetail({
                 }
                 disabled={quantity <= 1 || !isAvailable}
                 aria-label="Decrease quantity"
-                className="flex h-full w-12 items-center justify-center transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:cursor-not-allowed disabled:opacity-35"
+                className="flex h-full w-12 items-center justify-center rounded-l-xl transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Minus size={14} />
               </button>
@@ -195,7 +263,7 @@ export default function ProductDetail({
                 }
                 disabled={quantity >= 10 || !isAvailable}
                 aria-label="Increase quantity"
-                className="flex h-full w-12 items-center justify-center transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:cursor-not-allowed disabled:opacity-35"
+                className="flex h-full w-12 items-center justify-center rounded-r-xl transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Plus size={14} />
               </button>
@@ -211,7 +279,7 @@ export default function ProductDetail({
             type="button"
             onClick={addToBag}
             disabled={!isAvailable}
-            className="mt-7 flex min-h-14 w-full items-center justify-center gap-3 bg-[#470d20] px-6 py-4 font-mono text-[10px] tracking-[0.16em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f] disabled:cursor-not-allowed disabled:bg-[#8b6d66]"
+            className="mt-7 flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-[#470d20] px-6 py-4 font-mono text-[10px] tracking-[0.16em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f] disabled:cursor-not-allowed disabled:bg-[#8b6d66]"
           >
             {added ? <Check size={17} /> : <ShoppingBag size={17} />}
             {!isAvailable

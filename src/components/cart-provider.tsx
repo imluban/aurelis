@@ -12,9 +12,11 @@ import {
 
 import { CART_EVENT, readCart, writeCart, type CartItem } from "@/lib/cart";
 
+type NewCartItem = Omit<CartItem, "quantity">;
+
 type CartContextValue = {
   items: CartItem[];
-  addItem: (item: Omit<CartItem, "quantity">, quantity: number) => void;
+  addItem: (item: NewCartItem, quantity: number) => void;
   updateQuantity: (id: string, quantity: number) => void;
   removeItem: (id: string) => void;
 };
@@ -44,7 +46,7 @@ export default function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addItem = useCallback(
-    (item: Omit<CartItem, "quantity">, quantity: number) => {
+    (item: NewCartItem, quantity: number) => {
       const existing = items.find((entry) => entry.id === item.id);
 
       const nextItems = existing
