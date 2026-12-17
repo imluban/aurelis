@@ -11,6 +11,7 @@ import {
   LogOut,
   LayoutDashboard,
   ExternalLink,
+  MessageSquare,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -225,6 +226,26 @@ export default function AdminDashboardPage() {
                 <h3 className="font-serif text-3xl">Products</h3>
                 <p className="mt-2 text-sm text-[#f1e8d8]/60">
                   Add, edit, publish and manage inventory.
+                </p>
+              </div>
+            </Link>
+
+            <Link
+              href="/admin/reviews"
+              className="group flex min-h-[210px] flex-col justify-between bg-[#470d20] p-8 text-[#f1e8d8] transition-colors hover:bg-[#64152f]"
+            >
+              <div className="flex items-start justify-between">
+                <MessageSquare size={25} strokeWidth={1.3} />
+                <ArrowUpRight
+                  size={20}
+                  className="transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
+                />
+              </div>
+
+              <div>
+                <h3 className="font-serif text-3xl">Reviews</h3>
+                <p className="mt-2 text-sm text-[#f1e8d8]/60">
+                  Review customer feedback and manage approvals.
                 </p>
               </div>
             </Link>

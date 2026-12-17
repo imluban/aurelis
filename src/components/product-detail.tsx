@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/components/cart-provider";
+import ProductReviews from "@/components/product-reviews";
 import {
   ArrowLeft,
   ArrowRight,
@@ -272,6 +273,9 @@ export default function ProductDetail({
           </div>
         </div>
       </section>
+
+      {/* CUSTOMER REVIEWS */}
+      <ProductReviews productId={product.id} />
 
       {/* RELATED PRODUCTS */}
       {relatedProducts.length > 0 && (

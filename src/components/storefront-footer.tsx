@@ -16,6 +16,7 @@ const footerGroups = [
     links: [
       { label: "Contact us", href: "/contact" },
       { label: "Track an order", href: "/track-order" },
+      { label: "Write a review", href: "/review" },
       { label: "Delivery information", href: "/shipping" },
       { label: "Returns & refunds", href: "/returns" },
     ],
@@ -109,7 +110,6 @@ export default function StorefrontFooter() {
 
           {/* Navigation groups + mobile vertical wordmark */}
           <div className="grid grid-cols-[minmax(0,1fr)_110px] gap-2 sm:contents">
-            {/* Navigation links */}
             <div className="flex flex-col gap-14 sm:contents">
               {footerGroups.map((group) => (
                 <div key={group.title}>
@@ -174,15 +174,12 @@ export default function StorefrontFooter() {
 
         {/* Bottom bar */}
         <div className="relative z-10 -mt-[clamp(18px,5vw,70px)]">
-          {/* Extended blur background */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -inset-x-4 -top-10 -bottom-4 bg-[#250711]/40 backdrop-blur-lg [mask-image:linear-gradient(to_bottom,transparent_0%,black_25%,black_75%,transparent_100%)]"
           />
 
-          {/* Divider */}
           <div className="relative z-10 border-t border-white/15 pt-8">
-            {/* Bottom bar content */}
             <div className="flex flex-col justify-between gap-7 sm:flex-row sm:items-center">
               <p className="font-mono text-[9px] tracking-[0.12em] text-[#b9a58a]">
                 © 2026 AURELIS. ALL RIGHTS RESERVED.

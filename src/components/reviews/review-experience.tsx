@@ -48,6 +48,7 @@ export default function ReviewExperience() {
   const [verifyError, setVerifyError] = useState("");
   const [verifyMessage, setVerifyMessage] = useState("");
   const [submitErrors, setSubmitErrors] = useState<Record<string, string>>({});
+  const [reviewerName, setReviewerName] = useState("");
 
   function updateDraft(itemId: string, changes: Partial<ReviewDraft>) {
     setDrafts((current) => ({
@@ -198,8 +199,6 @@ export default function ReviewExperience() {
     }
   }
 
-  const [reviewerName, setReviewerName] = useState("");
-
   const completedCount = submitted.length;
   const remainingCount = items.length - completedCount;
 
@@ -247,7 +246,7 @@ export default function ReviewExperience() {
 
       {/* Review workflow */}
       <section className="px-5 py-16 sm:px-8 sm:py-20 lg:px-16">
-        <div className="mx-auto mb-12 max-w-[620px] border border-[#470d20]/10 bg-white/70 px-6 py-8 text-center shadow-[0_15px_50px_rgba(53,8,23,0.04)] sm:px-10">
+        <div className="mx-auto mb-12 max-w-[620px] rounded-2xl border border-[#470d20]/10 bg-white/70 px-6 py-8 text-center shadow-[0_15px_50px_rgba(53,8,23,0.04)] sm:px-10">
           <p className="font-mono text-[9px] tracking-[0.22em] text-[#9b806b]">
             THE AURELIS REWARD CIRCLE
           </p>
@@ -328,6 +327,7 @@ export default function ReviewExperience() {
             </p>
           )}
         </div>
+
         <div className="mx-auto max-w-[900px]">
           {!verified && (
             <div className="mx-auto max-w-[620px]">
@@ -347,7 +347,7 @@ export default function ReviewExperience() {
 
               <form
                 onSubmit={verifyOrder}
-                className="border border-[#470d20]/10 bg-white/70 p-6 shadow-[0_20px_70px_rgba(53,8,23,0.05)] sm:p-10"
+                className="rounded-2xl border border-[#470d20]/10 bg-white/70 p-6 shadow-[0_20px_70px_rgba(53,8,23,0.05)] sm:p-10"
               >
                 <div className="space-y-6">
                   <div>
@@ -365,7 +365,7 @@ export default function ReviewExperience() {
                       maxLength={100}
                       required
                       autoComplete="off"
-                      className="h-13 w-full border border-[#470d20]/15 bg-[#f8f4ed] px-4 text-sm text-[#470d20] outline-none transition placeholder:text-[#9b9188] focus:border-[#470d20]"
+                      className="h-13 w-full rounded-xl border border-[#470d20]/15 bg-[#f8f4ed] px-4 text-sm text-[#470d20] outline-none transition placeholder:text-[#9b9188] focus:border-[#470d20]"
                     />
                   </div>
 
@@ -385,7 +385,7 @@ export default function ReviewExperience() {
                       maxLength={254}
                       required
                       autoComplete="email"
-                      className="h-13 w-full border border-[#470d20]/15 bg-[#f8f4ed] px-4 text-sm text-[#470d20] outline-none transition placeholder:text-[#9b9188] focus:border-[#470d20]"
+                      className="h-13 w-full rounded-xl border border-[#470d20]/15 bg-[#f8f4ed] px-4 text-sm text-[#470d20] outline-none transition placeholder:text-[#9b9188] focus:border-[#470d20]"
                     />
                   </div>
 
@@ -407,7 +407,7 @@ export default function ReviewExperience() {
                   {verifyError && (
                     <p
                       role="alert"
-                      className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                      className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
                     >
                       {verifyError}
                     </p>
@@ -416,7 +416,7 @@ export default function ReviewExperience() {
                   <button
                     type="submit"
                     disabled={verifying}
-                    className="flex min-h-13 w-full items-center justify-center gap-3 bg-[#470d20] px-6 py-4 text-[11px] font-semibold tracking-[0.15em] text-[#f8f4ed] transition hover:bg-[#64152f] disabled:cursor-wait disabled:opacity-60"
+                    className="flex min-h-13 w-full items-center justify-center gap-3 rounded-full bg-[#470d20] px-6 py-4 text-[11px] font-semibold tracking-[0.15em] text-[#f8f4ed] transition hover:bg-[#64152f] disabled:cursor-wait disabled:opacity-60"
                   >
                     {verifying ? "VERIFYING YOUR ORDER..." : "FIND MY PURCHASE"}
                     {!verifying && <ArrowRight size={15} />}
@@ -458,14 +458,14 @@ export default function ReviewExperience() {
                     setVerifyMessage("");
                     setVerifyError("");
                   }}
-                  className="self-start border-b border-[#470d20]/40 pb-1 text-[10px] font-semibold tracking-[0.12em] transition hover:border-[#470d20] sm:self-auto"
+                  className="self-start rounded-full border border-[#470d20]/20 px-5 py-2.5 text-[10px] font-semibold tracking-[0.12em] transition hover:border-[#470d20] hover:bg-[#eee5d8] sm:self-auto"
                 >
                   USE ANOTHER ORDER
                 </button>
               </div>
 
               {verifyMessage && (
-                <div className="border border-[#470d20]/10 bg-white/70 px-6 py-8 text-center">
+                <div className="rounded-2xl border border-[#470d20]/10 bg-white/70 px-6 py-8 text-center">
                   <PackageCheck
                     size={28}
                     strokeWidth={1.2}
@@ -479,7 +479,7 @@ export default function ReviewExperience() {
 
               {items.length > 0 && (
                 <>
-                  <div className="mb-8 flex items-center justify-between bg-[#eee5d8] px-5 py-4">
+                  <div className="mb-8 flex items-center justify-between rounded-xl bg-[#eee5d8] px-5 py-4">
                     <span className="text-[10px] font-semibold tracking-[0.12em]">
                       REVIEW PROGRESS
                     </span>
@@ -498,7 +498,7 @@ export default function ReviewExperience() {
                       return (
                         <article
                           key={item.orderItemId}
-                          className="border border-[#470d20]/10 bg-white/75 p-5 sm:p-8"
+                          className="rounded-2xl border border-[#470d20]/10 bg-white/75 p-5 sm:p-8"
                         >
                           <div className="flex flex-col gap-6 sm:flex-row">
                             <div className="flex shrink-0 items-center gap-4 sm:block">
@@ -513,10 +513,10 @@ export default function ReviewExperience() {
                                   width={144}
                                   height={144}
                                   unoptimized
-                                  className="h-20 w-20 object-cover sm:mt-4 sm:h-36 sm:w-36"
+                                  className="h-20 w-20 rounded-xl object-cover sm:mt-4 sm:h-36 sm:w-36"
                                 />
                               ) : (
-                                <div className="flex h-20 w-20 items-center justify-center bg-[#eee5d8] sm:mt-4 sm:h-36 sm:w-36">
+                                <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-[#eee5d8] sm:mt-4 sm:h-36 sm:w-36">
                                   <PackageCheck
                                     size={26}
                                     className="text-[#9b806b]"
@@ -534,7 +534,7 @@ export default function ReviewExperience() {
                               </h3>
 
                               {isSubmitted ? (
-                                <div className="mt-7 border border-green-200 bg-green-50 p-5">
+                                <div className="mt-7 rounded-xl border border-green-200 bg-green-50 p-5">
                                   <div className="flex items-center gap-2 text-green-800">
                                     <CheckCircle2 size={18} />
                                     <span className="text-sm font-semibold">
@@ -577,7 +577,7 @@ export default function ReviewExperience() {
                                                   rating: value,
                                                 })
                                               }
-                                              className="rounded-sm p-1 transition hover:scale-110 focus-visible:outline-2 focus-visible:outline-[#470d20]"
+                                              className="rounded-lg p-1 transition hover:scale-110 focus-visible:outline-2 focus-visible:outline-[#470d20]"
                                             >
                                               <Star
                                                 size={23}
@@ -615,7 +615,7 @@ export default function ReviewExperience() {
                                       minLength={2}
                                       maxLength={100}
                                       required
-                                      className="h-12 w-full border border-[#470d20]/15 bg-[#f8f4ed] px-4 text-sm outline-none focus:border-[#470d20]"
+                                      className="h-12 w-full rounded-xl border border-[#470d20]/15 bg-[#f8f4ed] px-4 text-sm outline-none focus:border-[#470d20]"
                                     />
                                   </div>
 
@@ -639,7 +639,7 @@ export default function ReviewExperience() {
                                       }
                                       placeholder="Sum up your experience"
                                       maxLength={150}
-                                      className="h-12 w-full border border-[#470d20]/15 bg-[#f8f4ed] px-4 text-sm outline-none focus:border-[#470d20]"
+                                      className="h-12 w-full rounded-xl border border-[#470d20]/15 bg-[#f8f4ed] px-4 text-sm outline-none focus:border-[#470d20]"
                                     />
                                   </div>
 
@@ -663,7 +663,7 @@ export default function ReviewExperience() {
                                       maxLength={3000}
                                       rows={5}
                                       required
-                                      className="w-full resize-y border border-[#470d20]/15 bg-[#f8f4ed] p-4 text-sm leading-6 outline-none focus:border-[#470d20]"
+                                      className="w-full resize-y rounded-xl border border-[#470d20]/15 bg-[#f8f4ed] p-4 text-sm leading-6 outline-none focus:border-[#470d20]"
                                     />
                                     <p className="mt-2 text-right font-mono text-[10px] text-[#9b806b]">
                                       {draft.body.length} / 3000
@@ -673,7 +673,7 @@ export default function ReviewExperience() {
                                   {error && (
                                     <p
                                       role="alert"
-                                      className="border border-red-200 bg-red-50 px-4 py-3 text-xs leading-5 text-red-800"
+                                      className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs leading-5 text-red-800"
                                     >
                                       {error}
                                     </p>
@@ -682,7 +682,7 @@ export default function ReviewExperience() {
                                   <button
                                     type="submit"
                                     disabled={isSubmitting}
-                                    className="flex min-h-12 w-full items-center justify-center gap-3 bg-[#470d20] px-5 py-3 text-[10px] font-semibold tracking-[0.14em] text-[#f8f4ed] transition hover:bg-[#64152f] disabled:opacity-60 sm:w-auto sm:min-w-[210px]"
+                                    className="flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[#470d20] px-5 py-3 text-[10px] font-semibold tracking-[0.14em] text-[#f8f4ed] transition hover:bg-[#64152f] disabled:opacity-60 sm:w-auto sm:min-w-[210px]"
                                   >
                                     {isSubmitting
                                       ? "SUBMITTING..."
@@ -699,7 +699,7 @@ export default function ReviewExperience() {
                   </div>
 
                   {remainingCount === 0 && (
-                    <div className="mt-10 bg-[#350817] px-6 py-10 text-center text-[#f8f4ed] sm:px-10">
+                    <div className="mt-10 rounded-2xl bg-[#350817] px-6 py-10 text-center text-[#f8f4ed] sm:px-10">
                       <CheckCircle2
                         size={32}
                         className="mx-auto text-[#d2bea5]"
@@ -735,4 +735,3 @@ export default function ReviewExperience() {
     </main>
   );
 }
-
