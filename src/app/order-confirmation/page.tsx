@@ -1,0 +1,154 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { CheckCircle2, ArrowRight, ShoppingBag } from "lucide-react";
+
+type ConfirmationPageProps = {
+  searchParams: Promise<{
+    order?: string;
+    payment?: string;
+  }>;
+};
+
+function ConfirmationFallback() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#f8f4ed] px-5 pt-32 pb-12 text-[#470d20]">
+      <div className="text-center">
+        <ShoppingBag
+          size={32}
+          strokeWidth={1}
+          className="mx-auto mb-5 text-[#80645b]"
+        />
+        <p className="font-mono text-[10px] tracking-[0.2em] text-[#80645b]">
+          PREPARING YOUR CONFIRMATION
+        </p>
+      </div>
+    </main>
+  );
+}
+
+async function OrderConfirmationContent({
+  searchParams,
+}: ConfirmationPageProps) {
+  const params = await searchParams;
+  const orderNumber = params.order;
+  const paymentStatus = params.payment;
+
+  if (!orderNumber) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#f8f4ed] px-5 pt-32 pb-12 text-[#470d20]">
+        <div className="w-full max-w-md rounded-2xl border border-[#470d20]/10 bg-white/80 px-7 py-12 text-center shadow-[0_15px_50px_rgba(71,13,32,0.06)] sm:px-10">
+          <ShoppingBag
+            size={36}
+            strokeWidth={1}
+            className="mx-auto mb-6 text-[#80645b]"
+          />
+
+          <h1 className="font-serif text-4xl">No order reference found.</h1>
+
+          <p className="mt-4 text-sm leading-7 text-[#80645b]">
+            Please visit the shop to continue browsing.
+          </p>
+
+          <Link
+            href="/shop"
+            className="mt-8 inline-flex items-center justify-center gap-3 rounded-full bg-[#470d20] px-8 py-4 font-mono text-[10px] font-semibold tracking-[0.15em] text-[#f8f4ed] transition-all duration-300 hover:bg-[#64152f] hover:shadow-lg hover:shadow-[#470d20]/15"
+          >
+            EXPLORE THE SHOP <ArrowRight size={15} />
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  const isCod = paymentStatus === "unpaid";
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#f8f4ed] px-5 pt-32 pb-12 text-[#470d20] sm:px-6">
+      <section className="w-full max-w-xl rounded-2xl border border-[#470d20]/10 bg-white/80 px-6 py-10 text-center shadow-[0_15px_60px_rgba(71,13,32,0.07)] sm:px-12 sm:py-12">
+        <div className="mx-auto mb-7 flex size-16 items-center justify-center rounded-full bg-[#f1e8d8]">
+          <CheckCircle2
+            size={34}
+            strokeWidth={1.3}
+            className="text-[#64152f]"
+          />
+        </div>
+
+        <p className="mb-3 font-mono text-[10px] tracking-[0.25em] text-[#80645b]">
+          AURELIS · ORDER RECEIVED
+        </p>
+
+        <h1 className="font-serif text-4xl leading-tight sm:text-5xl">
+          Thank you for choosing us.
+        </h1>
+
+        <p className="mx-auto mt-5 max-w-sm text-sm leading-7 text-[#80645b]">
+          Your order has been successfully submitted. Keep your order reference
+          safe for future correspondence.
+        </p>
+
+        <div className="mt-9 rounded-xl border border-[#470d20]/10 bg-[#f1e8d8] px-5 py-6">
+          <p className="font-mono text-[9px] font-medium tracking-[0.2em] text-[#80645b]">
+            YOUR ORDER NUMBER
+          </p>
+
+          <p className="mt-3 break-all font-serif text-2xl text-[#470d20] sm:text-3xl">
+            {orderNumber}
+          </p>
+        </div>
+
+        <div className="mt-8 rounded-xl bg-[#f8f4ed] p-5 text-left sm:p-6">
+          <h2 className="font-serif text-xl text-[#470d20]">
+            What happens next?
+          </h2>
+
+          <p className="mt-3 text-sm leading-7 text-[#80645b]">
+            {isCod
+              ? "Your order is recorded with Cash on Delivery selected. Our team will review it and confirm the delivery details."
+              : "Your order is recorded, but your payment is still pending. Our team will provide the payment instructions and confirm your order."}
+          </p>
+
+          <p className="mt-3 text-sm leading-7 text-[#80645b]">
+            Delivery charges are not included in the displayed subtotal and will
+            be confirmed separately.
+          </p>
+
+          <p className="mt-3 text-sm leading-7 text-[#80645b]">
+            After your order is delivered, you can use your order number and
+            checkout email on the review page to submit product reviews.
+          </p>
+        </div>
+
+        <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+          <Link
+            href="/shop"
+            style={{
+              backgroundColor: "#350817",
+              color: "#f1e8d8",
+            }}
+            className="!text-[#f1e8d8] flex flex-1 items-center justify-center gap-2 rounded-full border border-[#350817] px-5 py-4 font-mono text-[10px] font-bold tracking-[0.1em] transition-colors duration-200 hover:!bg-[#64152f] hover:!text-white"
+          >
+            <span style={{ color: "#f1e8d8" }}>CONTINUE SHOPPING</span>
+            <ArrowRight size={14} color="#f1e8d8" />
+          </Link>
+
+          <Link
+            href="/review"
+            className="flex flex-1 items-center justify-center rounded-full border border-[#470d20]/30 bg-transparent px-5 py-4 font-mono text-[10px] font-semibold tracking-[0.1em] text-[#470d20] transition-all duration-300 hover:border-[#470d20] hover:bg-[#f1e8d8]"
+          >
+            REVIEW A PRODUCT
+          </Link>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export default function OrderConfirmationPage({
+  searchParams,
+}: ConfirmationPageProps) {
+  return (
+    <Suspense fallback={<ConfirmationFallback />}>
+      <OrderConfirmationContent searchParams={searchParams} />
+    </Suspense>
+  );
+}

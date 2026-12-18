@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,13 +17,13 @@ import {
 
 import { useCart } from "@/components/cart-provider";
 import { formatPrice } from "@/lib/products";
+import { writeCart } from "@/lib/cart";
 import { bangladeshDivisions } from "@/lib/bangladesh";
 import {
   isCustomerSelectablePoliceStation,
   steadfastDistricts,
 } from "@/lib/steadfast-locations";
 
-// Steadfast uses a few legacy spellings that differ from the public district list.
 const steadfastDistrictAliases: Record<string, string> = {
   Bogra: "Bogura",
   Chittagong: "Chattogram",
@@ -42,14 +43,39 @@ function getPublicDistrictName(steadfastName: string): string {
   return steadfastDistrictAliases[steadfastName] ?? steadfastName;
 }
 
+const paymentMethods = [
+  {
+    id: "cod",
+    name: "Cash on Delivery",
+    description: "Pay when your order arrives.",
+  },
+  {
+    id: "bkash",
+    name: "bKash",
+    description: "Mobile financial service. Payment instructions will follow.",
+  },
+  {
+    id: "nagad",
+    name: "Nagad",
+    description: "Mobile financial service. Payment instructions will follow.",
+  },
+  {
+    id: "bank",
+    name: "Bank Transfer",
+    description: "Pay directly through your bank. Details will follow.",
+  },
+];
+
 export default function CheckoutPage() {
+  const router = useRouter();
   const { items, updateQuantity, removeItem } = useCart();
 
   const [deliveryMethod, setDeliveryMethod] = useState("standard");
   const [paymentMethod, setPaymentMethod] = useState("cod");
-  const [submitted, setSubmitted] = useState(false);
   const [selectedDistrictId, setSelectedDistrictId] = useState("");
   const [selectedPoliceStationId, setSelectedPoliceStationId] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const selectedDistrict = steadfastDistricts.find(
     (district) => String(district.id) === selectedDistrictId,
@@ -77,15 +103,84 @@ export default function CheckoutPage() {
     0,
   );
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitted(true);
+
+    if (submitting) return;
+
+    setErrorMessage("");
+
+    if (!selectedDistrictId || !selectedPoliceStationId) {
+      setErrorMessage("Please select your district and area / thana.");
+      return;
+    }
+
+    if (items.length === 0) {
+      setErrorMessage("Your shopping bag is empty.");
+      return;
+    }
+
+    const formData = new FormData(event.currentTarget);
+
+    const orderPayload = {
+      customerName: String(formData.get("fullName") ?? "").trim(),
+      customerPhone: String(formData.get("phone") ?? "").trim(),
+      customerEmail: String(formData.get("email") ?? "").trim(),
+      districtId: selectedDistrictId,
+      policeStationId: selectedPoliceStationId,
+      deliveryAddress: String(formData.get("address") ?? "").trim(),
+      customerNote: String(formData.get("notes") ?? "").trim(),
+      deliveryMethod,
+      paymentMethod,
+      items: items.map((item) => ({
+        productId: item.productId,
+        variantId: item.variantId ?? null,
+        quantity: item.quantity,
+      })),
+    };
+
+    setSubmitting(true);
+
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(orderPayload),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success || !result.order?.orderNumber) {
+        setErrorMessage(
+          result.message || "We couldn't place your order. Please try again.",
+        );
+        return;
+      }
+
+      writeCart([]);
+
+      const orderNumber = encodeURIComponent(result.order.orderNumber);
+      const paymentStatus = encodeURIComponent(
+        result.order.paymentStatus ?? "pending",
+      );
+
+      router.push(
+        `/order-confirmation?order=${orderNumber}&payment=${paymentStatus}`,
+      );
+    } catch {
+      setErrorMessage(
+        "A connection error occurred. Please check your internet and try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
     <main className="min-h-screen bg-[#f8f4ed] text-[#470d20]">
-      {/* INTRO */}
-      <section className="bg-[#350817] px-5 pt-16 pb-12 text-[#f1e8d8] sm:pt-32 sm:pb-16">
+      <section className="bg-[#350817] px-5 pb-12 pt-16 text-[#f1e8d8] sm:pb-16 sm:pt-32">
         <div className="container-main">
           <Link
             href="/shop"
@@ -114,7 +209,6 @@ export default function CheckoutPage() {
         </div>
       </section>
 
-      {/* CHECKOUT CONTENT */}
       <section className="container-main py-12 sm:py-16">
         {items.length === 0 ? (
           <div className="mx-auto max-w-xl py-16 text-center">
@@ -133,7 +227,7 @@ export default function CheckoutPage() {
 
             <Link
               href="/shop"
-              className="mt-8 inline-flex items-center gap-3 bg-[#470d20] px-8 py-4 font-mono text-[10px] tracking-[0.15em] text-[#f1e8d8] transition hover:bg-[#64152f]"
+              className="mt-8 inline-flex items-center gap-3 rounded-sm bg-[#470d20] px-8 py-4 font-mono text-[10px] tracking-[0.15em] text-[#f1e8d8] transition hover:bg-[#64152f]"
             >
               EXPLORE THE SHOP
               <ArrowRight size={15} />
@@ -144,9 +238,7 @@ export default function CheckoutPage() {
             onSubmit={handleSubmit}
             className="grid items-start gap-12 lg:grid-cols-[1.4fr_0.8fr]"
           >
-            {/* LEFT COLUMN */}
             <div className="space-y-12">
-              {/* CUSTOMER DETAILS */}
               <section>
                 <div className="mb-7 flex items-center gap-4">
                   <span className="font-mono text-xs text-[#b9a58a]">01</span>
@@ -160,24 +252,34 @@ export default function CheckoutPage() {
 
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
-                    <label className="mb-2 block font-mono text-[10px] tracking-wider">
+                    <label
+                      htmlFor="fullName"
+                      className="mb-2 block font-mono text-[10px] tracking-wider"
+                    >
                       FULL NAME *
                     </label>
                     <input
+                      id="fullName"
                       name="fullName"
                       type="text"
                       required
+                      minLength={2}
+                      maxLength={120}
                       autoComplete="name"
                       placeholder="Your full name"
-                      className="w-full border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition placeholder:text-[#80645b]/60 focus:border-[#470d20]"
+                      className="w-full rounded-sm border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition placeholder:text-[#80645b]/60 focus:border-[#470d20]"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-2 block font-mono text-[10px] tracking-wider">
+                    <label
+                      htmlFor="phone"
+                      className="mb-2 block font-mono text-[10px] tracking-wider"
+                    >
                       PHONE NUMBER *
                     </label>
                     <input
+                      id="phone"
                       name="phone"
                       type="tel"
                       required
@@ -185,29 +287,37 @@ export default function CheckoutPage() {
                       placeholder="01XXXXXXXXX"
                       pattern="01[0-9]{9}"
                       title="Enter a valid 11-digit Bangladesh mobile number starting with 01."
-                      className="w-full border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition placeholder:text-[#80645b]/60 focus:border-[#470d20]"
+                      className="w-full rounded-sm border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition placeholder:text-[#80645b]/60 focus:border-[#470d20]"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="mb-2 block font-mono text-[10px] tracking-wider">
-                      EMAIL ADDRESS{" "}
-                      <span className="text-[#80645b]">(OPTIONAL)</span>
+                    <label
+                      htmlFor="email"
+                      className="mb-2 block font-mono text-[10px] tracking-wider"
+                    >
+                      EMAIL ADDRESS *
                     </label>
                     <input
+                      id="email"
                       name="email"
                       type="email"
+                      required
+                      maxLength={254}
                       autoComplete="email"
                       placeholder="you@example.com"
-                      className="w-full border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition placeholder:text-[#80645b]/60 focus:border-[#470d20]"
+                      className="w-full rounded-sm border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition placeholder:text-[#80645b]/60 focus:border-[#470d20]"
                     />
+                    <p className="mt-2 text-xs leading-5 text-[#80645b]">
+                      Use an email you can access. It will be needed to verify
+                      your order when submitting a product review.
+                    </p>
                   </div>
                 </div>
               </section>
 
               <div className="border-t border-[#470d20]/15" />
 
-              {/* DELIVERY ADDRESS */}
               <section>
                 <div className="mb-7 flex items-center gap-4">
                   <span className="font-mono text-xs text-[#b9a58a]">02</span>
@@ -237,9 +347,9 @@ export default function CheckoutPage() {
                       onChange={(event) => {
                         setSelectedDistrictId(event.target.value);
                         setSelectedPoliceStationId("");
-                        setSubmitted(false);
+                        setErrorMessage("");
                       }}
-                      className="w-full border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition focus:border-[#470d20]"
+                      className="w-full rounded-sm border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition focus:border-[#470d20]"
                     >
                       <option value="">Select your district</option>
 
@@ -292,9 +402,9 @@ export default function CheckoutPage() {
                       value={selectedPoliceStationId}
                       onChange={(event) => {
                         setSelectedPoliceStationId(event.target.value);
-                        setSubmitted(false);
+                        setErrorMessage("");
                       }}
-                      className="w-full border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition focus:border-[#470d20] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="w-full rounded-sm border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition focus:border-[#470d20] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <option value="">
                         {selectedDistrict
@@ -315,29 +425,39 @@ export default function CheckoutPage() {
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="mb-2 block font-mono text-[10px] tracking-wider">
+                    <label
+                      htmlFor="address"
+                      className="mb-2 block font-mono text-[10px] tracking-wider"
+                    >
                       FULL STREET ADDRESS *
                     </label>
                     <textarea
+                      id="address"
                       name="address"
                       required
+                      maxLength={1000}
                       rows={3}
                       autoComplete="street-address"
                       placeholder="House, road, building, apartment and other details..."
-                      className="w-full resize-y border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition placeholder:text-[#80645b]/60 focus:border-[#470d20]"
+                      className="w-full resize-y rounded-sm border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition placeholder:text-[#80645b]/60 focus:border-[#470d20]"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="mb-2 block font-mono text-[10px] tracking-wider">
+                    <label
+                      htmlFor="notes"
+                      className="mb-2 block font-mono text-[10px] tracking-wider"
+                    >
                       DELIVERY NOTES{" "}
                       <span className="text-[#80645b]">(OPTIONAL)</span>
                     </label>
                     <textarea
+                      id="notes"
                       name="notes"
+                      maxLength={2000}
                       rows={2}
                       placeholder="Landmark, preferred delivery time, etc."
-                      className="w-full resize-y border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition placeholder:text-[#80645b]/60 focus:border-[#470d20]"
+                      className="w-full resize-y rounded-sm border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition placeholder:text-[#80645b]/60 focus:border-[#470d20]"
                     />
                   </div>
                 </div>
@@ -345,7 +465,6 @@ export default function CheckoutPage() {
 
               <div className="border-t border-[#470d20]/15" />
 
-              {/* DELIVERY METHOD */}
               <section>
                 <div className="mb-7 flex items-center gap-4">
                   <span className="font-mono text-xs text-[#b9a58a]">03</span>
@@ -359,17 +478,18 @@ export default function CheckoutPage() {
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label
-                    className={`flex cursor-pointer items-start gap-4 border p-5 transition ${deliveryMethod === "standard" ? "border-[#470d20] bg-white" : "border-[#470d20]/15 bg-white/40"}`}
+                    className={`flex cursor-pointer items-start gap-4 rounded-sm border p-5 transition ${
+                      deliveryMethod === "standard"
+                        ? "border-[#470d20] bg-white"
+                        : "border-[#470d20]/15 bg-white/40"
+                    }`}
                   >
                     <input
                       type="radio"
                       name="delivery"
                       value="standard"
                       checked={deliveryMethod === "standard"}
-                      onChange={() => {
-                        setDeliveryMethod("standard");
-                        setSubmitted(false);
-                      }}
+                      onChange={() => setDeliveryMethod("standard")}
                       className="mt-1 accent-[#470d20]"
                     />
                     <span>
@@ -386,17 +506,18 @@ export default function CheckoutPage() {
                   </label>
 
                   <label
-                    className={`flex cursor-pointer items-start gap-4 border p-5 transition ${deliveryMethod === "express" ? "border-[#470d20] bg-white" : "border-[#470d20]/15 bg-white/40"}`}
+                    className={`flex cursor-pointer items-start gap-4 rounded-sm border p-5 transition ${
+                      deliveryMethod === "express"
+                        ? "border-[#470d20] bg-white"
+                        : "border-[#470d20]/15 bg-white/40"
+                    }`}
                   >
                     <input
                       type="radio"
                       name="delivery"
                       value="express"
                       checked={deliveryMethod === "express"}
-                      onChange={() => {
-                        setDeliveryMethod("express");
-                        setSubmitted(false);
-                      }}
+                      onChange={() => setDeliveryMethod("express")}
                       className="mt-1 accent-[#470d20]"
                     />
                     <span>
@@ -416,7 +537,6 @@ export default function CheckoutPage() {
 
               <div className="border-t border-[#470d20]/15" />
 
-              {/* PAYMENT METHOD */}
               <section>
                 <div className="mb-7 flex items-center gap-4">
                   <span className="font-mono text-xs text-[#b9a58a]">04</span>
@@ -429,41 +549,21 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className="space-y-3">
-                  {[
-                    {
-                      id: "cod",
-                      name: "Cash on Delivery",
-                      description: "Pay when your order arrives.",
-                    },
-                    {
-                      id: "bkash",
-                      name: "bKash",
-                      description: "Mobile financial service.",
-                    },
-                    {
-                      id: "nagad",
-                      name: "Nagad",
-                      description: "Mobile financial service.",
-                    },
-                    {
-                      id: "bank",
-                      name: "Bank Transfer",
-                      description: "Pay directly through your bank.",
-                    },
-                  ].map((method) => (
+                  {paymentMethods.map((method) => (
                     <label
                       key={method.id}
-                      className={`flex cursor-pointer items-center gap-4 border p-5 transition ${paymentMethod === method.id ? "border-[#470d20] bg-white" : "border-[#470d20]/15 bg-white/40"}`}
+                      className={`flex cursor-pointer items-center gap-4 rounded-sm border p-5 transition ${
+                        paymentMethod === method.id
+                          ? "border-[#470d20] bg-white"
+                          : "border-[#470d20]/15 bg-white/40"
+                      }`}
                     >
                       <input
                         type="radio"
                         name="payment"
                         value={method.id}
                         checked={paymentMethod === method.id}
-                        onChange={() => {
-                          setPaymentMethod(method.id);
-                          setSubmitted(false);
-                        }}
+                        onChange={() => setPaymentMethod(method.id)}
                         className="accent-[#470d20]"
                       />
                       <span className="flex-1">
@@ -482,42 +582,37 @@ export default function CheckoutPage() {
                 </div>
               </section>
 
-              {/* SUBMIT */}
               <div>
-                <button
-                  type="submit"
-                  className="flex w-full items-center justify-center gap-3 bg-[#470d20] px-8 py-5 font-mono text-[10px] tracking-[0.17em] text-[#f1e8d8] transition hover:bg-[#64152f]"
-                >
-                  REVIEW ORDER DETAILS
-                  <ArrowRight size={16} />
-                </button>
-
-                {submitted && (
-                  <div className="mt-5 border border-[#470d20]/20 bg-white/70 p-5">
-                    <div className="flex items-center gap-2 text-sm font-semibold">
-                      <CheckCircle2 size={17} />
-                      Details validated
-                    </div>
-                    <p className="mt-2 text-xs leading-6 text-[#80645b]">
-                      Your form passed browser validation. Destination:{" "}
-                      {selectedDistrict?.name} / {selectedPoliceStation?.name}{" "}
-                      (Steadfast IDs: {selectedDistrict?.id} /{" "}
-                      {selectedPoliceStation?.id}). This is still a checkout
-                      preview; order placement and payment processing are not
-                      connected yet.
-                    </p>
+                {errorMessage && (
+                  <div
+                    role="alert"
+                    className="mb-5 rounded-sm border border-red-800/20 bg-red-50 p-4 text-sm leading-6 text-red-900"
+                  >
+                    {errorMessage}
                   </div>
                 )}
 
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="flex w-full items-center justify-center gap-3 rounded-sm bg-[#470d20] px-8 py-5 font-mono text-[10px] tracking-[0.17em] text-[#f1e8d8] transition hover:bg-[#64152f] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {submitting ? "PLACING YOUR ORDER..." : "PLACE ORDER"}
+                  {submitting ? (
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#f1e8d8]/40 border-t-[#f1e8d8]" />
+                  ) : (
+                    <ArrowRight size={16} />
+                  )}
+                </button>
+
                 <p className="mt-4 text-center font-mono text-[9px] tracking-wider text-[#80645b]">
                   <LockKeyhole size={11} className="mr-1 inline" />
-                  YOUR DETAILS ARE FOR CHECKOUT ONLY
+                  YOUR DETAILS ARE SECURELY SUBMITTED FOR ORDER PLACEMENT
                 </p>
               </div>
             </div>
 
-            {/* RIGHT COLUMN — ORDER SUMMARY */}
-            <aside className="border border-[#470d20]/15 bg-[#f1e8d8] p-6 sm:p-8 lg:sticky lg:top-8">
+            <aside className="rounded-sm border border-[#470d20]/15 bg-[#f1e8d8] p-6 sm:p-8 lg:sticky lg:top-8">
               <p className="mb-3 font-mono text-[9px] tracking-[0.2em] text-[#80645b]">
                 YOUR SELECTION
               </p>
@@ -547,11 +642,11 @@ export default function CheckoutPage() {
                       </p>
 
                       <div className="mt-auto flex items-center justify-between pt-3">
-                        <div className="flex items-center border border-[#470d20]/20">
+                        <div className="flex items-center rounded-sm border border-[#470d20]/20">
                           <button
                             type="button"
                             aria-label={`Decrease ${item.name} quantity`}
-                            disabled={item.quantity <= 1}
+                            disabled={item.quantity <= 1 || submitting}
                             onClick={() =>
                               updateQuantity(item.id, item.quantity - 1)
                             }
@@ -567,7 +662,7 @@ export default function CheckoutPage() {
                           <button
                             type="button"
                             aria-label={`Increase ${item.name} quantity`}
-                            disabled={item.quantity >= 10}
+                            disabled={item.quantity >= 10 || submitting}
                             onClick={() =>
                               updateQuantity(item.id, item.quantity + 1)
                             }
@@ -580,8 +675,9 @@ export default function CheckoutPage() {
                         <button
                           type="button"
                           onClick={() => removeItem(item.id)}
+                          disabled={submitting}
                           aria-label={`Remove ${item.name}`}
-                          className="p-2 text-[#80645b] transition hover:text-red-800"
+                          className="p-2 text-[#80645b] transition hover:text-red-800 disabled:opacity-30"
                         >
                           <Trash2 size={15} />
                         </button>
@@ -610,7 +706,7 @@ export default function CheckoutPage() {
 
                 <div className="border-t border-[#470d20]/20 pt-5">
                   <div className="flex items-center justify-between">
-                    <span className="font-serif text-xl">Total</span>
+                    <span className="font-serif text-xl">Estimated total</span>
                     <span className="font-serif text-2xl tabular-nums">
                       {formatPrice(subtotal)}
                     </span>
@@ -629,15 +725,17 @@ export default function CheckoutPage() {
                     className="shrink-0 text-[#80645b]"
                   />
                   <p className="text-xs leading-6 text-[#80645b]">
-                    Your order details will be reviewed before final
-                    confirmation. No payment is collected through this preview.
+                    Your order will be saved once submitted. Online payment
+                    options are recorded as pending; no payment gateway is
+                    connected yet. Delivery charges will be confirmed
+                    separately.
                   </p>
                 </div>
               </div>
 
               <Link
                 href="/shop"
-                className="mt-7 flex items-center justify-center gap-2 border border-[#470d20]/25 py-4 font-mono text-[9px] tracking-[0.15em] transition hover:bg-white/60"
+                className="mt-7 flex items-center justify-center gap-2 rounded-sm border border-[#470d20]/25 py-4 font-mono text-[9px] tracking-[0.15em] transition hover:bg-white/60"
               >
                 <ArrowLeft size={13} />
                 BACK TO SHOP

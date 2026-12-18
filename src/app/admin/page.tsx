@@ -270,15 +270,25 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className="flex min-h-[180px] flex-col justify-between border border-[#470d20]/10 bg-white/40 p-7 opacity-70">
-              <ShoppingBag size={23} strokeWidth={1.3} />
+            <Link
+              href="/admin/orders"
+              className="group flex min-h-[180px] flex-col justify-between border border-[#470d20]/10 bg-white/40 p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[#470d20]/30 hover:bg-white hover:shadow-lg"
+            >
+              <div className="flex items-center justify-between">
+                <ShoppingBag size={23} strokeWidth={1.3} />
+                <ArrowUpRight
+                  size={18}
+                  className="opacity-40 transition-all duration-300 group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:opacity-100"
+                />
+              </div>
+
               <div>
                 <h3 className="font-serif text-2xl">Orders</h3>
-                <p className="mt-2 text-xs text-[#350817]/55">
-                  Order management — coming next.
+                <p className="mt-2 text-xs text-[#350817]/65">
+                  Manage customer orders, payments and deliveries.
                 </p>
               </div>
-            </div>
+            </Link>
 
             <div className="flex min-h-[180px] flex-col justify-between border border-[#470d20]/10 bg-white/40 p-7 opacity-70">
               <ImageIcon size={23} strokeWidth={1.3} />
