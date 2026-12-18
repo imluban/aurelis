@@ -276,7 +276,7 @@ export default function AdminProductsPage() {
           <Link
             href="/admin/products/new"
             style={creamButtonStyle}
-            className="inline-flex items-center justify-center gap-3 px-6 py-4 font-mono text-[10px] tracking-[0.15em] transition-colors hover:!bg-[#64152f] hover:!text-[#f1e8d8] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#470d20]"
+            className="inline-flex items-center justify-center gap-3 rounded-xl px-6 py-4 font-mono text-[10px] tracking-[0.15em] transition-colors hover:!bg-[#64152f] hover:!text-[#f1e8d8] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#470d20]"
           >
             <Plus size={16} />
             ADD NEW PRODUCT
@@ -292,7 +292,7 @@ export default function AdminProductsPage() {
           ].map((stat) => (
             <div
               key={stat.label}
-              className="border border-[#470d20]/10 bg-white/60 p-5 sm:p-7"
+              className="rounded-2xl border border-[#470d20]/10 bg-white/60 p-5 shadow-sm sm:p-7"
             >
               <p className="font-mono text-[9px] tracking-[0.12em] text-[#806c59] sm:text-[10px]">
                 {stat.label.toUpperCase()}
@@ -308,7 +308,7 @@ export default function AdminProductsPage() {
         {error && (
           <div
             role="alert"
-            className="mt-8 border border-red-300 bg-red-50 p-4 text-sm text-red-800"
+            className="mt-8 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800"
           >
             {error}
           </div>
@@ -327,14 +327,14 @@ export default function AdminProductsPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search products by name, SKU or slug..."
-                className="w-full border border-[#470d20]/15 bg-white/70 py-4 pl-12 pr-4 text-sm text-[#350817] outline-none placeholder:text-[#350817]/45 focus:border-[#470d20] focus-visible:ring-2 focus-visible:ring-[#470d20]/20"
+                className="w-full rounded-xl border border-[#470d20]/20 bg-white/70 py-4 pl-12 pr-4 text-sm text-[#350817] outline-none placeholder:text-[#350817]/45 focus:border-[#470d20] focus-visible:ring-2 focus-visible:ring-[#470d20]/20"
               />
             </div>
 
             <select
               value={categoryFilter}
               onChange={(event) => setCategoryFilter(event.target.value)}
-              className="border border-[#470d20]/15 bg-white/70 px-4 py-4 text-sm text-[#350817] outline-none focus:border-[#470d20] focus-visible:ring-2 focus-visible:ring-[#470d20]/20"
+              className="rounded-xl border border-[#470d20]/20 bg-white/70 px-4 py-4 text-sm text-[#350817] outline-none focus:border-[#470d20] focus-visible:ring-2 focus-visible:ring-[#470d20]/20"
             >
               <option value="all">All categories</option>
 
@@ -348,7 +348,7 @@ export default function AdminProductsPage() {
             <button
               onClick={handleRefresh}
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 border border-[#470d20]/20 px-5 py-4 font-mono text-[10px] tracking-wider text-[#470d20] transition-colors hover:border-[#470d20] hover:bg-[#470d20] hover:text-[#f1e8d8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#470d20] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#470d20]/20 px-5 py-4 font-mono text-[10px] tracking-wider text-[#470d20] transition-colors hover:border-[#470d20] hover:bg-[#470d20] hover:text-[#f1e8d8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#470d20] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
               REFRESH
@@ -368,7 +368,7 @@ export default function AdminProductsPage() {
                 key={value}
                 onClick={() => setStatusFilter(value)}
                 aria-pressed={statusFilter === value}
-                className={`border px-4 py-2.5 font-mono text-[9px] tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#470d20] ${
+                className={`rounded-full border px-4 py-2.5 font-mono text-[9px] tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#470d20] ${
                   statusFilter === value
                     ? "border-[#470d20] bg-[#470d20] text-[#f1e8d8]"
                     : "border-[#470d20]/20 text-[#470d20] hover:border-[#470d20] hover:bg-[#470d20]/5"
@@ -379,7 +379,7 @@ export default function AdminProductsPage() {
             ))}
           </div>
 
-          <div className="mt-8 border border-[#470d20]/10 bg-white/60">
+          <div className="mt-8 overflow-hidden rounded-2xl border border-[#470d20]/10 bg-white/60 shadow-sm">
             <div className="flex items-center justify-between border-b border-[#470d20]/10 px-5 py-5 sm:px-7">
               <div>
                 <h2 className="font-serif text-2xl">Your collection</h2>
@@ -429,7 +429,7 @@ export default function AdminProductsPage() {
                   <Link
                     href="/admin/products/new"
                     style={creamButtonStyle}
-                    className="mt-7 inline-flex items-center gap-2 px-6 py-3.5 font-mono text-[10px] tracking-wider transition-colors hover:!bg-[#64152f] hover:!text-[#f1e8d8] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#470d20]"
+                    className="mt-7 inline-flex items-center gap-2 rounded-xl px-6 py-3.5 font-mono text-[10px] tracking-wider transition-colors hover:!bg-[#64152f] hover:!text-[#f1e8d8] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#470d20]"
                   >
                     <Plus size={15} />
                     CREATE FIRST PRODUCT
@@ -444,7 +444,7 @@ export default function AdminProductsPage() {
                     className="flex flex-col gap-5 px-5 py-5 transition-colors hover:bg-white/70 sm:flex-row sm:items-center sm:px-7"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-4">
-                      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden bg-[#e8dece]">
+                      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#e8dece]">
                         {product.image_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -507,7 +507,7 @@ export default function AdminProductsPage() {
 
                       <div>
                         <span
-                          className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 font-mono text-[9px] tracking-wider ${
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 font-mono text-[9px] tracking-wider ${
                             product.is_published
                               ? "border-emerald-800/20 bg-emerald-50 text-emerald-800"
                               : "border-[#806c59]/30 bg-[#e8dece] text-[#59432f]"
@@ -531,7 +531,7 @@ export default function AdminProductsPage() {
                           style={actionButtonStyle}
                           onMouseEnter={handleActionMouseEnter}
                           onMouseLeave={handleActionMouseLeave}
-                          className="inline-flex h-10 w-10 items-center justify-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#470d20]"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#470d20]"
                         >
                           <Pencil size={15} />
                         </Link>
@@ -548,7 +548,7 @@ export default function AdminProductsPage() {
                           style={actionButtonStyle}
                           onMouseEnter={handleActionMouseEnter}
                           onMouseLeave={handleActionMouseLeave}
-                          className="inline-flex h-10 w-10 items-center justify-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#470d20] disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#470d20] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {product.is_published ? (
                             <EyeOff size={15} />

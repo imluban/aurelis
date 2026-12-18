@@ -119,12 +119,12 @@ const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const inputClass =
-  "w-full border border-[#470d20]/15 bg-[#f8f4ed] px-4 py-3.5 text-sm text-[#350817] outline-none transition-colors focus:border-[#470d20]";
+  "w-full rounded-xl border border-[#470d20]/20 bg-[#f8f4ed] px-4 py-3.5 text-sm text-[#350817] placeholder:text-[#806d66] outline-none transition-colors focus:border-[#470d20] focus:ring-2 focus:ring-[#470d20]/10";
 
 const labelClass =
   "mb-2 block font-mono text-[10px] tracking-wider text-[#470d20]";
 
-const sectionClass = "border border-[#470d20]/10 bg-white/60 p-6 sm:p-9";
+const sectionClass = "rounded-2xl border border-[#470d20]/10 bg-white/60 p-6 shadow-sm sm:p-9";
 
 function createSlug(value: string) {
   return value
@@ -959,6 +959,21 @@ function EditProductPageContent() {
         if (imageUpdateError) throw imageUpdateError;
       }
 
+      // Snapshot the existing database gallery before inserting new rows.
+      // Temporary client IDs for new uploads are not database IDs.
+      const { data: previousGallery, error: previousGalleryError } =
+        await supabase
+          .from("product_images")
+          .select("id, storage_path")
+          .eq("product_id", productId);
+
+      if (previousGalleryError) throw previousGalleryError;
+
+      const retainedExistingIds = new Set(existingImages.map((image) => image.id));
+      const removedGallery = (previousGallery ?? []).filter(
+        (image) => !retainedExistingIds.has(image.id),
+      );
+
       // Insert newly uploaded gallery images.
       const newGalleryRows = finalImages
         .filter((image) => image.isNew)
@@ -979,23 +994,8 @@ function EditProductPageContent() {
         if (galleryInsertError) throw galleryInsertError;
       }
 
-      // Find and delete removed gallery records.
-      const keptIds = new Set(existingImages.map((image) => image.id));
-
-      const { data: currentGallery, error: currentGalleryError } =
-        await supabase
-          .from("product_images")
-          .select("id, storage_path")
-          .eq("product_id", productId);
-
-      if (currentGalleryError) throw currentGalleryError;
-
-      const removedGallery = (currentGallery ?? []).filter(
-        (image) =>
-          !keptIds.has(image.id) &&
-          !finalImages.some((finalImage) => finalImage.id === image.id),
-      );
-
+      // Delete only rows that existed before this save and were removed
+      // from the editor. Newly inserted rows are never part of this list.
       if (removedGallery.length > 0) {
         const { error: removeRowsError } = await supabase
           .from("product_images")
@@ -1046,7 +1046,7 @@ function EditProductPageContent() {
 
       const variantRows = variants.map((variant, index) => {
         const variantPrice =
-          variant.price.trim() === "" ? null : Number(variant.price);
+          variant.price.trim() === "" ? numericPrice : Number(variant.price);
 
         const variantCompareAt =
           variant.compareAtPrice.trim() === ""

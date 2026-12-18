@@ -216,7 +216,7 @@ export default function AdminReviewsPage() {
               type="button"
               onClick={handleSignOut}
               disabled={signingOut}
-              className="flex items-center gap-2 border border-[#b9a58a]/30 px-4 py-2.5 font-mono text-[10px] tracking-wider text-[#f1e8d8] transition-colors hover:bg-[#64152f] disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl border border-[#b9a58a]/30 px-4 py-2.5 font-mono text-[10px] tracking-wider text-[#f1e8d8] transition-colors hover:bg-[#64152f] disabled:opacity-50"
             >
               <LogOut size={14} />
               {signingOut ? "SIGNING OUT..." : "SIGN OUT"}
@@ -228,7 +228,7 @@ export default function AdminReviewsPage() {
       <div className="mx-auto max-w-[1440px] px-6 py-10 lg:px-10 lg:py-14">
         <Link
           href="/admin"
-          className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.14em] text-[#8b6d66] transition-colors hover:text-[#470d20]"
+          className="inline-flex items-center gap-2 rounded-lg font-mono text-[10px] tracking-[0.14em] text-[#8b6d66] transition-colors hover:text-[#470d20]"
         >
           <ArrowLeft size={14} />
           ADMIN OVERVIEW
@@ -242,13 +242,13 @@ export default function AdminReviewsPage() {
             <h1 className="mt-4 font-serif text-5xl sm:text-6xl">
               Reviews<span className="italic">.</span>
             </h1>
-            <p className="mt-3 text-sm text-[#350817]/55">
+            <p className="mt-3 text-sm text-[#350817]/65">
               Review, approve and manage customer feedback.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden text-right font-mono text-[9px] text-[#350817]/45 sm:block">
+            <span className="hidden text-right font-mono text-[9px] text-[#350817]/60 sm:block">
               SIGNED IN AS
               <span className="mt-1 block">{adminEmail}</span>
             </span>
@@ -257,7 +257,7 @@ export default function AdminReviewsPage() {
               type="button"
               onClick={() => loadReviews()}
               disabled={loading}
-              className="flex h-11 items-center gap-2 border border-[#470d20]/20 px-4 font-mono text-[9px] tracking-[0.12em] transition-colors hover:bg-[#efe6d8] disabled:opacity-50"
+              className="flex h-11 items-center gap-2 rounded-xl border border-[#470d20]/20 px-4 font-mono text-[9px] tracking-[0.12em] transition-colors hover:bg-[#efe6d8] disabled:opacity-50"
             >
               <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
               REFRESH
@@ -276,7 +276,7 @@ export default function AdminReviewsPage() {
                   setMessage("");
                   setError("");
                 }}
-                className={`px-4 py-3 font-mono text-[9px] tracking-[0.12em] transition-colors ${
+                className={`rounded-xl px-4 py-3 font-mono text-[9px] tracking-[0.12em] transition-colors ${
                   status === filter.value
                     ? "bg-[#470d20] text-[#f1e8d8]"
                     : "border border-[#470d20]/15 text-[#79534f] hover:bg-[#efe6d8]"
@@ -302,7 +302,7 @@ export default function AdminReviewsPage() {
         {message && (
           <div
             role="status"
-            className="mt-5 border border-[#71866b]/30 bg-[#71866b]/10 px-5 py-4 text-sm text-[#40583d]"
+            className="mt-5 rounded-xl border border-[#71866b]/30 bg-[#71866b]/10 px-5 py-4 text-sm text-[#40583d]"
           >
             {message}
           </div>
@@ -311,7 +311,7 @@ export default function AdminReviewsPage() {
         {error && (
           <div
             role="alert"
-            className="mt-5 border border-[#a65c52]/30 bg-[#a65c52]/10 px-5 py-4 text-sm text-[#8b4038]"
+            className="mt-5 rounded-xl border border-[#a65c52]/30 bg-[#a65c52]/10 px-5 py-4 text-sm text-[#8b4038]"
           >
             {error}
           </div>
@@ -319,7 +319,7 @@ export default function AdminReviewsPage() {
 
         <section className="mt-6 space-y-5">
           {loading ? (
-            <div className="border border-[#470d20]/10 bg-white/60 px-6 py-16 text-center">
+            <div className="rounded-2xl border border-[#470d20]/10 bg-white/60 px-6 py-16 text-center">
               <RefreshCw
                 size={20}
                 className="mx-auto animate-spin text-[#9b806b]"
@@ -329,7 +329,7 @@ export default function AdminReviewsPage() {
               </p>
             </div>
           ) : reviews.length === 0 ? (
-            <div className="border border-[#470d20]/10 bg-white/60 px-6 py-16 text-center">
+            <div className="rounded-2xl border border-[#470d20]/10 bg-white/60 px-6 py-16 text-center">
               <MessageSquare
                 size={25}
                 strokeWidth={1.3}
@@ -338,7 +338,7 @@ export default function AdminReviewsPage() {
               <h2 className="mt-5 font-serif text-2xl">
                 No {status === "all" ? "" : status} reviews yet.
               </h2>
-              <p className="mt-2 text-sm text-[#350817]/50">
+              <p className="mt-2 text-sm text-[#350817]/65">
                 Reviews will appear here when customers submit them.
               </p>
             </div>
@@ -346,7 +346,7 @@ export default function AdminReviewsPage() {
             reviews.map((review) => (
               <article
                 key={review.id}
-                className="border border-[#470d20]/10 bg-white/65 p-6 sm:p-8"
+                className="rounded-2xl border border-[#470d20]/10 bg-white/65 p-6 shadow-sm transition-shadow hover:shadow-md sm:p-8"
               >
                 <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
                   <div>
@@ -356,7 +356,7 @@ export default function AdminReviewsPage() {
                       </h2>
 
                       <span
-                        className={`border px-2.5 py-1 font-mono text-[8px] tracking-[0.12em] ${
+                        className={`rounded-full border px-3 py-1 font-mono text-[8px] tracking-[0.12em] ${
                           review.status === "approved"
                             ? "border-[#71866b]/35 bg-[#71866b]/10 text-[#52694d]"
                             : review.status === "rejected"
@@ -388,7 +388,7 @@ export default function AdminReviewsPage() {
                   {review.body}
                 </p>
 
-                <div className="mt-6 grid gap-3 border-t border-[#470d20]/10 pt-5 text-[10px] text-[#8b6d66] sm:grid-cols-2">
+                <div className="mt-6 grid gap-3 rounded-xl border-t border-[#470d20]/10 pt-5 text-[10px] text-[#8b6d66] sm:grid-cols-2">
                   <p className="break-all">
                     <span className="font-mono tracking-[0.1em]">
                       PRODUCT ID
@@ -412,7 +412,7 @@ export default function AdminReviewsPage() {
                       type="button"
                       onClick={() => moderateReview(review.id, "approved")}
                       disabled={actionId !== null}
-                      className="flex min-h-11 items-center gap-2 bg-[#470d20] px-5 py-3 font-mono text-[9px] tracking-[0.12em] text-[#f1e8d8] transition-colors hover:bg-[#64152f] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex min-h-11 items-center gap-2 rounded-xl bg-[#470d20] px-5 py-3 font-mono text-[9px] tracking-[0.12em] text-[#f1e8d8] transition-colors hover:bg-[#64152f] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Check size={14} />
                       {actionId === review.id
@@ -424,7 +424,7 @@ export default function AdminReviewsPage() {
                       type="button"
                       onClick={() => moderateReview(review.id, "rejected")}
                       disabled={actionId !== null}
-                      className="flex min-h-11 items-center gap-2 border border-[#a65c52]/40 px-5 py-3 font-mono text-[9px] tracking-[0.12em] text-[#984c43] transition-colors hover:bg-[#a65c52]/10 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex min-h-11 items-center gap-2 rounded-xl border border-[#a65c52]/40 px-5 py-3 font-mono text-[9px] tracking-[0.12em] text-[#984c43] transition-colors hover:bg-[#a65c52]/10 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <X size={14} />
                       REJECT REVIEW
@@ -437,7 +437,7 @@ export default function AdminReviewsPage() {
         </section>
 
         <footer className="mt-16 border-t border-[#470d20]/10 pt-6">
-          <p className="font-mono text-[9px] tracking-[0.15em] text-[#350817]/40">
+          <p className="font-mono text-[9px] tracking-[0.15em] text-[#350817]/50">
             AURELIS ADMINISTRATION · PRIVATE ACCESS
           </p>
         </footer>
