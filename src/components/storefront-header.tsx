@@ -52,6 +52,23 @@ const categories = [
   },
 ];
 
+function getItemDiscount(item: {
+  price: number;
+  originalPrice?: number | null;
+  discountPercent?: number;
+}) {
+  const originalPrice = item.originalPrice ?? item.price;
+
+  if (originalPrice <= item.price || originalPrice <= 0) {
+    return 0;
+  }
+
+  return (
+    item.discountPercent ??
+    Math.round(((originalPrice - item.price) / originalPrice) * 100)
+  );
+}
+
 export default function StorefrontHeader() {
   const pathname = usePathname();
 
@@ -73,6 +90,13 @@ export default function StorefrontHeader() {
     (total, item) => total + item.price * item.quantity,
     0,
   );
+
+  const originalSubtotal = items.reduce(
+    (total, item) => total + (item.originalPrice ?? item.price) * item.quantity,
+    0,
+  );
+
+  const totalSavings = Math.max(0, originalSubtotal - subtotal);
 
   function closeAll() {
     if (hoverCloseTimeoutRef.current) {
@@ -96,7 +120,6 @@ export default function StorefrontHeader() {
     setBagOpen(panel === "bag" ? !bagOpen : false);
   }
 
-  // Open Discover when its button is hovered.
   function handleDiscoverMouseEnter() {
     if (hoverCloseTimeoutRef.current) {
       clearTimeout(hoverCloseTimeoutRef.current);
@@ -108,7 +131,6 @@ export default function StorefrontHeader() {
     setBagOpen(false);
   }
 
-  // Delay closing so the pointer can travel across the gap.
   function handleDiscoverMouseLeave() {
     if (hoverCloseTimeoutRef.current) {
       clearTimeout(hoverCloseTimeoutRef.current);
@@ -120,7 +142,6 @@ export default function StorefrontHeader() {
     }, 180);
   }
 
-  // Close any open dropdown when clicking outside the navbar.
   useEffect(() => {
     if (!menuOpen && !searchOpen && !bagOpen) return;
 
@@ -140,7 +161,6 @@ export default function StorefrontHeader() {
     };
   }, [menuOpen, searchOpen, bagOpen]);
 
-  // Clear any pending hover timer when the component unmounts.
   useEffect(() => {
     return () => {
       if (hoverCloseTimeoutRef.current) {
@@ -184,7 +204,7 @@ export default function StorefrontHeader() {
 
           <Link
             href="/offers"
-            className="font-mono text-[9px] font-bold tracking-[0.14em] uppercase [writing-mode:vertical-rl] rotate-180"
+            className="rotate-180 font-mono text-[9px] font-bold tracking-[0.14em] uppercase [writing-mode:vertical-rl]"
           >
             UP TO 30% OFF
           </Link>
@@ -274,42 +294,24 @@ export default function StorefrontHeader() {
 
           {/* ACTION ICONS */}
           <div className="ml-auto flex items-center gap-2">
-            {/* SEARCH BUTTON */}
             <button
               type="button"
               aria-label="Open search"
               aria-expanded={searchOpen}
               onClick={() => togglePanel("search")}
               className="flex h-9 w-9 items-center justify-center rounded-full border border-transparent bg-transparent text-[#470d20] transition-colors duration-200 hover:border-[#470d20]/15 hover:bg-[#470d20]/[0.07] hover:text-[#9b6b70]"
-              style={
-                searchOpen
-                  ? {
-                      backgroundColor: "#470d20",
-                      color: "#f1e8d8",
-                      borderColor: "#470d20",
-                    }
-                  : undefined
-              }
+              style={searchOpen ? activeNavStyle : undefined}
             >
               <Search size={18} strokeWidth={1.7} />
             </button>
 
-            {/* SHOPPING BAG BUTTON */}
             <button
               type="button"
               aria-label={`Open shopping bag, ${itemCount} items`}
               aria-expanded={bagOpen}
               onClick={() => togglePanel("bag")}
               className="relative flex h-9 w-9 items-center justify-center rounded-full border border-transparent bg-transparent text-[#470d20] transition-colors duration-200 hover:border-[#470d20]/15 hover:bg-[#470d20]/[0.07] hover:text-[#9b6b70]"
-              style={
-                bagOpen
-                  ? {
-                      backgroundColor: "#470d20",
-                      color: "#f1e8d8",
-                      borderColor: "#470d20",
-                    }
-                  : undefined
-              }
+              style={bagOpen ? activeNavStyle : undefined}
             >
               <ShoppingBag size={18} strokeWidth={1.7} />
 
@@ -388,7 +390,6 @@ export default function StorefrontHeader() {
                   </div>
                 </div>
 
-                {/* FEATURED EDITORIAL PANEL */}
                 <div className="relative flex min-h-[330px] flex-col justify-end overflow-hidden rounded-[22px] bg-[#350817] p-8">
                   <div
                     className="absolute inset-0 bg-cover bg-center opacity-55 transition-transform duration-700 hover:scale-105"
@@ -639,94 +640,155 @@ export default function StorefrontHeader() {
                   {/* CART ITEMS */}
                   <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y px-5 py-5">
                     <div className="space-y-5">
-                      {items.map((item) => (
-                        <div
-                          key={item.id}
-                          className="flex gap-4 border-b border-[#470d20]/15 pb-5"
-                        >
-                          <Link
-                            href={`/products/${item.slug}`}
-                            onClick={closeAll}
-                            className="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-[#e8dece]"
+                      {items.map((item) => {
+                        const originalPrice = item.originalPrice ?? item.price;
+                        const discountPercent = getItemDiscount(item);
+                        const itemSavings = Math.max(
+                          0,
+                          (originalPrice - item.price) * item.quantity,
+                        );
+
+                        return (
+                          <div
+                            key={item.id}
+                            className="flex gap-4 border-b border-[#470d20]/15 pb-5"
                           >
-                            <Image
-                              src={item.image}
-                              alt={item.name}
-                              width={80}
-                              height={96}
-                              unoptimized
-                              className="h-full w-full object-cover"
-                            />
-                          </Link>
+                            <Link
+                              href={`/products/${item.slug}`}
+                              onClick={closeAll}
+                              className="relative aspect-square h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#e8dece]"
+                            >
+                              <Image
+                                src={item.image}
+                                alt={item.name}
+                                width={96}
+                                height={96}
+                                unoptimized
+                                className="h-full w-full object-cover"
+                              />
 
-                          <div className="flex min-w-0 flex-1 flex-col">
-                            <div className="flex items-start justify-between gap-3">
-                              <Link
-                                href={`/products/${item.slug}`}
-                                onClick={closeAll}
-                                className="font-serif text-lg leading-tight hover:underline"
-                              >
-                                {item.name}
-                              </Link>
-
-                              <button
-                                type="button"
-                                aria-label={`Remove ${item.name} from bag`}
-                                onClick={() => removeItem(item.id)}
-                                className="shrink-0 text-[#80645b] transition-colors hover:text-red-800"
-                              >
-                                <X size={16} />
-                              </button>
-                            </div>
-
-                            <p className="mt-2 text-sm font-semibold">
-                              {formatPrice(item.price)}
-                            </p>
-
-                            <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-                              {/* QUANTITY CONTROLS */}
-                              <div className="flex h-8 items-center rounded-full border border-[#470d20]/25">
-                                <button
-                                  type="button"
-                                  aria-label={`Decrease ${item.name} quantity`}
-                                  disabled={item.quantity <= 1}
-                                  onClick={() =>
-                                    updateQuantity(item.id, item.quantity - 1)
-                                  }
-                                  className="flex h-full w-8 items-center justify-center rounded-l-full transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:opacity-30"
-                                >
-                                  <Minus size={12} />
-                                </button>
-
-                                <span className="w-7 text-center text-xs tabular-nums">
-                                  {item.quantity}
+                              {discountPercent > 0 && (
+                                <span className="absolute left-1 top-1 rounded-sm bg-[#470d20] px-1.5 py-1 font-mono text-[8px] font-bold text-[#f1e8d8]">
+                                  -{discountPercent}%
                                 </span>
+                              )}
+                            </Link>
+
+                            <div className="flex min-w-0 flex-1 flex-col">
+                              <div className="flex items-start justify-between gap-3">
+                                <Link
+                                  href={`/products/${item.slug}`}
+                                  onClick={closeAll}
+                                  className="font-serif text-lg leading-tight hover:underline"
+                                >
+                                  {item.name}
+                                </Link>
 
                                 <button
                                   type="button"
-                                  aria-label={`Increase ${item.name} quantity`}
-                                  disabled={item.quantity >= 10}
-                                  onClick={() =>
-                                    updateQuantity(item.id, item.quantity + 1)
-                                  }
-                                  className="flex h-full w-8 items-center justify-center rounded-r-full transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:opacity-30"
+                                  aria-label={`Remove ${item.name} from bag`}
+                                  onClick={() => removeItem(item.id)}
+                                  className="shrink-0 text-[#80645b] transition-colors hover:text-red-800"
                                 >
-                                  <Plus size={12} />
+                                  <X size={16} />
                                 </button>
                               </div>
 
-                              <span className="text-xs font-semibold">
-                                {formatPrice(item.price * item.quantity)}
-                              </span>
+                              {item.variantName && (
+                                <p className="mt-1 text-xs text-[#80645b]">
+                                  {item.variantName}
+                                </p>
+                              )}
+
+                              <div className="mt-2 flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-semibold text-[#470d20]">
+                                  {formatPrice(item.price)}
+                                </span>
+
+                                {discountPercent > 0 && (
+                                  <span className="text-xs text-[#80645b] line-through">
+                                    {formatPrice(originalPrice)}
+                                  </span>
+                                )}
+                              </div>
+
+                              {itemSavings > 0 && (
+                                <p className="mt-1 text-[10px] font-medium text-[#64152f]">
+                                  You save {formatPrice(itemSavings)}
+                                </p>
+                              )}
+
+                              <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+                                {/* QUANTITY CONTROLS */}
+                                <div className="flex h-8 items-center rounded-full border border-[#470d20]/25">
+                                  <button
+                                    type="button"
+                                    aria-label={`Decrease ${item.name} quantity`}
+                                    disabled={item.quantity <= 1}
+                                    onClick={() =>
+                                      updateQuantity(item.id, item.quantity - 1)
+                                    }
+                                    className="flex h-full w-8 items-center justify-center rounded-l-full transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:opacity-30"
+                                  >
+                                    <Minus size={12} />
+                                  </button>
+
+                                  <span className="w-7 text-center text-xs tabular-nums">
+                                    {item.quantity}
+                                  </span>
+
+                                  <button
+                                    type="button"
+                                    aria-label={`Increase ${item.name} quantity`}
+                                    disabled={item.quantity >= 10}
+                                    onClick={() =>
+                                      updateQuantity(item.id, item.quantity + 1)
+                                    }
+                                    className="flex h-full w-8 items-center justify-center rounded-r-full transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:opacity-30"
+                                  >
+                                    <Plus size={12} />
+                                  </button>
+                                </div>
+
+                                <span className="text-xs font-semibold">
+                                  {formatPrice(item.price * item.quantity)}
+                                </span>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
 
                   {/* SUBTOTAL AND CHECKOUT */}
                   <div className="shrink-0 border-t border-[#470d20]/20 px-6 py-5">
+                    {totalSavings > 0 && (
+                      <div className="mb-4 flex items-center justify-between rounded-xl border border-[#64152f]/15 bg-[#e8dece]/65 px-4 py-3">
+                        <div>
+                          <p className="font-mono text-[9px] tracking-[0.12em] text-[#80645b]">
+                            YOUR SAVINGS
+                          </p>
+                          <p className="mt-1 text-xs text-[#64152f]">
+                            Discounts applied to your selection
+                          </p>
+                        </div>
+
+                        <span className="text-sm font-semibold text-[#64152f]">
+                          -{formatPrice(totalSavings)}
+                        </span>
+                      </div>
+                    )}
+
+                    {totalSavings > 0 && (
+                      <div className="mb-2 flex items-center justify-between text-xs text-[#80645b]">
+                        <span>Original subtotal</span>
+                        <span className="line-through">
+                          {formatPrice(originalSubtotal)}
+                        </span>
+                      </div>
+                    )}
+
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-[10px] tracking-[0.14em]">
                         SUBTOTAL

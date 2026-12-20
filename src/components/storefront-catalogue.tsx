@@ -31,70 +31,95 @@ function ProductGrid({ products }: { products: Product[] }) {
 
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 sm:gap-y-12 xl:grid-cols-3">
-      {products.map((product, index) => (
-        <article key={product.id} className="group min-w-0 rounded-2xl">
-          <Link
-            href={`/products/${product.slug}`}
-            className="block rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[#64152f] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f8f4ed]"
-          >
-            <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#e8dece]">
-              {product.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  loading={index < 3 ? "eager" : "lazy"}
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center">
-                  <span className="font-serif text-3xl italic text-[#806b57]">
-                    AURELIS
-                  </span>
-                </div>
-              )}
+      {products.map((product, index) => {
+        const discountPercent = product.discountPercent ?? 0;
 
-              {product.badge && (
-                <span className="absolute top-3 left-3 bg-[#f1e8d8] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#470d20]">
-                  {product.badge}
-                </span>
-              )}
+        return (
+          <article key={product.id} className="group min-w-0 rounded-2xl">
+            <Link
+              href={`/products/${product.slug}`}
+              className="block rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[#64152f] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f8f4ed]"
+            >
+              <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#e8dece]">
+                {product.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    loading={index < 3 ? "eager" : "lazy"}
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center">
+                    <span className="font-serif text-3xl italic text-[#806b57]">
+                      AURELIS
+                    </span>
+                  </div>
+                )}
 
-              {product.availability === "Sold out" && (
-                <span className="absolute bottom-3 left-3 bg-[#350817] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#f1e8d8]">
-                  SOLD OUT
-                </span>
-              )}
-
-              <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#f1e8d8] text-[#470d20] opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
-                <ArrowUpRight size={16} />
-              </span>
-            </div>
-
-            <div className="mt-4">
-              <p className="font-mono text-[8px] tracking-[0.15em] text-[#6b514b] uppercase">
-                {product.category}
-              </p>
-
-              <h3 className="mt-2 font-serif text-lg leading-tight text-[#470d20] transition-colors duration-300 group-hover:text-[#64152f] sm:text-xl">
-                {product.name}
-              </h3>
-
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-[#350817]">
-                  {formatPrice(product.price)}
-                </span>
-
-                {product.oldPrice !== null && (
-                  <span className="text-xs text-[#6b514b] line-through">
-                    {formatPrice(product.oldPrice)}
+                {(discountPercent > 0 || product.badge) && (
+                  <span className="absolute top-3 left-3 rounded-full bg-[#f1e8d8] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#470d20]">
+                    {discountPercent > 0
+                      ? `${discountPercent}% OFF`
+                      : product.badge}
                   </span>
                 )}
+
+                {product.availability === "Sold out" && (
+                  <span className="absolute bottom-3 left-3 rounded-full bg-[#350817] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#f1e8d8]">
+                    SOLD OUT
+                  </span>
+                )}
+
+                <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#f1e8d8] text-[#470d20] opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <ArrowUpRight size={16} />
+                </span>
               </div>
-            </div>
-          </Link>
-        </article>
-      ))}
+
+              <div className="mt-4">
+                {product.brand && (
+                  <p className="mb-1 font-mono text-[8px] tracking-[0.13em] text-[#806b57] uppercase">
+                    {product.brand}
+                  </p>
+                )}
+
+                <p className="font-mono text-[8px] tracking-[0.15em] text-[#6b514b] uppercase">
+                  {product.category}
+                </p>
+
+                <h3 className="mt-2 font-serif text-lg leading-tight text-[#470d20] transition-colors duration-300 group-hover:text-[#64152f] sm:text-xl">
+                  {product.name}
+                </h3>
+
+                {product.shortDescription && (
+                  <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#6b514b]">
+                    {product.shortDescription}
+                  </p>
+                )}
+
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-[#350817]">
+                    {formatPrice(product.price)}
+                  </span>
+
+                  {product.oldPrice !== null &&
+                    product.oldPrice !== undefined && (
+                      <span className="text-xs text-[#8b8178] line-through">
+                        {formatPrice(product.oldPrice)}
+                      </span>
+                    )}
+
+                  {discountPercent > 0 && (
+                    <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
+                      SAVE {discountPercent}%
+                    </span>
+                  )}
+                </div>
+              </div>
+            </Link>
+          </article>
+        );
+      })}
     </div>
   );
 }
@@ -253,7 +278,7 @@ export default function StorefrontCatalogue({
         <div className="mx-auto max-w-[1440px]">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-5 border-b border-[#470d20]/15 pb-6">
             <div>
-              <h2 className="mt-3 font-serif text-4xl tracking-[-0.035em] pt-3">
+              <h2 className="mt-3 pt-3 font-serif text-4xl tracking-[-0.035em]">
                 {isCollections
                   ? "Discover the pieces."
                   : "Inside this collection."}

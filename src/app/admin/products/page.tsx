@@ -13,6 +13,8 @@ import {
   EyeOff,
   Pencil,
   Image as ImageIcon,
+  Tag,
+  AlertTriangle,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/products";
@@ -24,10 +26,16 @@ type ProductRow = {
   sku: string | null;
   price_paisa: number;
   compare_at_price_paisa: number | null;
+  sale_price_paisa: number | null;
+  sale_starts_at: string | null;
+  sale_ends_at: string | null;
   stock_quantity: number;
+  low_stock_threshold: number;
   image_url: string | null;
   is_published: boolean;
   is_featured: boolean;
+  is_new_arrival: boolean;
+  is_bestseller: boolean;
   product_type: "physical" | "digital";
   created_at: string;
   category_id: string | null;
@@ -71,6 +79,53 @@ function handleActionMouseLeave(
   event.currentTarget.style.borderColor = "rgba(71, 13, 32, 0.2)";
 }
 
+function getActiveSale(product: ProductRow) {
+  if (product.sale_price_paisa == null || product.sale_price_paisa <= 0) {
+    return false;
+  }
+
+  const now = Date.now();
+
+  const startsAt = product.sale_starts_at
+    ? new Date(product.sale_starts_at).getTime()
+    : null;
+
+  const endsAt = product.sale_ends_at
+    ? new Date(product.sale_ends_at).getTime()
+    : null;
+
+  return (
+    (startsAt === null || startsAt <= now) && (endsAt === null || endsAt >= now)
+  );
+}
+
+function getDiscountPercent(original: number, selling: number) {
+  if (original <= 0 || selling >= original) return 0;
+
+  return Math.round(((original - selling) / original) * 100);
+}
+
+function getPricing(product: ProductRow) {
+  const original =
+    product.compare_at_price_paisa != null &&
+    product.compare_at_price_paisa > product.price_paisa
+      ? product.compare_at_price_paisa
+      : product.price_paisa;
+
+  const scheduledSaleActive = getActiveSale(product);
+
+  const current = scheduledSaleActive
+    ? product.sale_price_paisa!
+    : product.price_paisa;
+
+  return {
+    original,
+    current,
+    discount: getDiscountPercent(original, current),
+    scheduledSaleActive,
+  };
+}
+
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<ProductWithCategory[]>([]);
   const [categories, setCategories] = useState<CategoryRow[]>([]);
@@ -89,7 +144,7 @@ export default function AdminProductsPage() {
         supabase
           .from("products")
           .select(
-            "id, name, slug, sku, price_paisa, compare_at_price_paisa, stock_quantity, image_url, is_published, is_featured, product_type, created_at, category_id",
+            "id, name, slug, sku, price_paisa, compare_at_price_paisa, sale_price_paisa, sale_starts_at, sale_ends_at, stock_quantity, low_stock_threshold, image_url, is_published, is_featured, is_new_arrival, is_bestseller, product_type, created_at, category_id",
           )
           .order("created_at", { ascending: false }),
 
@@ -136,9 +191,7 @@ export default function AdminProductsPage() {
     let cancelled = false;
 
     Promise.resolve().then(() => {
-      if (!cancelled) {
-        void loadProducts();
-      }
+      if (!cancelled) void loadProducts();
     });
 
     return () => {
@@ -206,7 +259,7 @@ export default function AdminProductsPage() {
       setProducts((current) =>
         current.map((item) =>
           item.id === product.id
-            ? { ...item, is_published: !item.is_published }
+            ? { ...item, is_published: !product.is_published }
             : item,
         ),
       );
@@ -226,6 +279,12 @@ export default function AdminProductsPage() {
 
   const outOfStockCount = products.filter(
     (item) => item.stock_quantity <= 0,
+  ).length;
+
+  const lowStockCount = products.filter(
+    (item) =>
+      item.stock_quantity > 0 &&
+      item.stock_quantity <= (item.low_stock_threshold ?? 5),
   ).length;
 
   return (
@@ -283,11 +342,12 @@ export default function AdminProductsPage() {
           </Link>
         </div>
 
-        <section className="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <section className="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-5">
           {[
             { label: "Total products", value: products.length },
             { label: "Published", value: publishedCount },
             { label: "Drafts", value: draftCount },
+            { label: "Low stock", value: lowStockCount },
             { label: "Out of stock", value: outOfStockCount },
           ].map((stat) => (
             <div
@@ -438,128 +498,184 @@ export default function AdminProductsPage() {
               </div>
             ) : (
               <div className="divide-y divide-[#470d20]/10">
-                {filteredProducts.map((product) => (
-                  <article
-                    key={product.id}
-                    className="flex flex-col gap-5 px-5 py-5 transition-colors hover:bg-white/70 sm:flex-row sm:items-center sm:px-7"
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-4">
-                      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#e8dece]">
-                        {product.image_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={product.image_url}
-                            alt={product.name}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <ImageIcon
-                            size={23}
-                            strokeWidth={1.2}
-                            className="text-[#806c59]"
-                          />
-                        )}
-                      </div>
+                {filteredProducts.map((product) => {
+                  const pricing = getPricing(product);
+                  const isLowStock =
+                    product.stock_quantity > 0 &&
+                    product.stock_quantity <=
+                      (product.low_stock_threshold ?? 5);
 
-                      <div className="min-w-0">
-                        <h3 className="truncate font-serif text-xl sm:text-2xl">
-                          {product.name}
-                        </h3>
-
-                        <p className="mt-1 truncate font-mono text-[9px] tracking-wider text-[#806c59]">
-                          {product.sku || product.slug}
-                        </p>
-
-                        <p className="mt-2 text-xs text-[#350817]/70">
-                          {product.category_name}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-x-7 gap-y-3 sm:justify-end">
-                      <div>
-                        <p className="font-mono text-[9px] tracking-wider text-[#806c59]">
-                          PRICE
-                        </p>
-
-                        <p className="mt-1 text-sm font-medium">
-                          {formatPrice(Number(product.price_paisa) / 100)}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="font-mono text-[9px] tracking-wider text-[#806c59]">
-                          STOCK
-                        </p>
-
-                        <p
-                          className={`mt-1 text-sm ${
-                            product.stock_quantity <= 0
-                              ? "text-red-700"
-                              : product.stock_quantity <= 5
-                                ? "text-amber-700"
-                                : "text-[#350817]"
-                          }`}
-                        >
-                          {product.stock_quantity}
-                        </p>
-                      </div>
-
-                      <div>
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 font-mono text-[9px] tracking-wider ${
-                            product.is_published
-                              ? "border-emerald-800/20 bg-emerald-50 text-emerald-800"
-                              : "border-[#806c59]/30 bg-[#e8dece] text-[#59432f]"
-                          }`}
-                        >
-                          {product.is_published ? (
-                            <Eye size={11} />
+                  return (
+                    <article
+                      key={product.id}
+                      className="flex flex-col gap-5 px-5 py-5 transition-colors hover:bg-white/70 sm:flex-row sm:items-center sm:px-7"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-4">
+                        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#e8dece]">
+                          {product.image_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={product.image_url}
+                              alt={product.name}
+                              className="h-full w-full object-cover"
+                            />
                           ) : (
-                            <EyeOff size={11} />
+                            <ImageIcon
+                              size={23}
+                              strokeWidth={1.2}
+                              className="text-[#806c59]"
+                            />
+                          )}
+                        </div>
+
+                        <div className="min-w-0">
+                          <h3 className="truncate font-serif text-xl sm:text-2xl">
+                            {product.name}
+                          </h3>
+
+                          <p className="mt-1 truncate font-mono text-[9px] tracking-wider text-[#806c59]">
+                            {product.sku || product.slug}
+                          </p>
+
+                          <p className="mt-2 text-xs text-[#350817]/70">
+                            {product.category_name}
+                          </p>
+
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {product.is_featured && (
+                              <span className="rounded-full bg-[#470d20]/10 px-2 py-1 font-mono text-[8px] tracking-wider text-[#470d20]">
+                                FEATURED
+                              </span>
+                            )}
+
+                            {product.is_new_arrival && (
+                              <span className="rounded-full bg-[#e8dece] px-2 py-1 font-mono text-[8px] tracking-wider text-[#59432f]">
+                                NEW
+                              </span>
+                            )}
+
+                            {product.is_bestseller && (
+                              <span className="rounded-full bg-[#f1e8d8] px-2 py-1 font-mono text-[8px] tracking-wider text-[#806c59]">
+                                BESTSELLER
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-7 gap-y-4 sm:justify-end">
+                        <div className="min-w-[120px]">
+                          <p className="font-mono text-[9px] tracking-wider text-[#806c59]">
+                            SELLING PRICE
+                          </p>
+
+                          <p className="mt-1 text-sm font-semibold">
+                            {formatPrice(pricing.current / 100)}
+                          </p>
+
+                          {pricing.discount > 0 && (
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs text-[#806c59] line-through">
+                                {formatPrice(pricing.original / 100)}
+                              </span>
+
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#470d20]/10 px-2 py-0.5 font-mono text-[8px] text-[#470d20]">
+                                <Tag size={9} />
+                                {pricing.discount}% OFF
+                              </span>
+                            </div>
                           )}
 
-                          {product.is_published ? "PUBLISHED" : "DRAFT"}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <Link
-                          href={`/admin/products/${product.id}/edit`}
-                          aria-label={`Edit ${product.name}`}
-                          title="Edit product"
-                          style={actionButtonStyle}
-                          onMouseEnter={handleActionMouseEnter}
-                          onMouseLeave={handleActionMouseLeave}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#470d20]"
-                        >
-                          <Pencil size={15} />
-                        </Link>
-
-                        <button
-                          onClick={() => togglePublished(product)}
-                          disabled={updatingId === product.id}
-                          aria-label={
-                            product.is_published
-                              ? `Unpublish ${product.name}`
-                              : `Publish ${product.name}`
-                          }
-                          title={product.is_published ? "Unpublish" : "Publish"}
-                          style={actionButtonStyle}
-                          onMouseEnter={handleActionMouseEnter}
-                          onMouseLeave={handleActionMouseLeave}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#470d20] disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {product.is_published ? (
-                            <EyeOff size={15} />
-                          ) : (
-                            <Eye size={15} />
+                          {pricing.scheduledSaleActive && (
+                            <span className="mt-1 inline-block rounded-full bg-emerald-50 px-2 py-1 font-mono text-[8px] tracking-wider text-emerald-800">
+                              SCHEDULED SALE ACTIVE
+                            </span>
                           )}
-                        </button>
+                        </div>
+
+                        <div>
+                          <p className="font-mono text-[9px] tracking-wider text-[#806c59]">
+                            STOCK
+                          </p>
+
+                          <p
+                            className={`mt-1 flex items-center gap-1.5 text-sm ${
+                              product.stock_quantity <= 0
+                                ? "text-red-700"
+                                : isLowStock
+                                  ? "text-amber-700"
+                                  : "text-[#350817]"
+                            }`}
+                          >
+                            {isLowStock && <AlertTriangle size={13} />}
+                            {product.stock_quantity}
+                          </p>
+
+                          {isLowStock && (
+                            <p className="mt-1 text-[9px] text-amber-700">
+                              LOW STOCK
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 font-mono text-[9px] tracking-wider ${
+                              product.is_published
+                                ? "border-emerald-800/20 bg-emerald-50 text-emerald-800"
+                                : "border-[#806c59]/30 bg-[#e8dece] text-[#59432f]"
+                            }`}
+                          >
+                            {product.is_published ? (
+                              <Eye size={11} />
+                            ) : (
+                              <EyeOff size={11} />
+                            )}
+
+                            {product.is_published ? "PUBLISHED" : "DRAFT"}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/admin/products/${product.id}/edit`}
+                            aria-label={`Edit ${product.name}`}
+                            title="Edit product"
+                            style={actionButtonStyle}
+                            onMouseEnter={handleActionMouseEnter}
+                            onMouseLeave={handleActionMouseLeave}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#470d20]"
+                          >
+                            <Pencil size={15} />
+                          </Link>
+
+                          <button
+                            onClick={() => togglePublished(product)}
+                            disabled={updatingId === product.id}
+                            aria-label={
+                              product.is_published
+                                ? `Unpublish ${product.name}`
+                                : `Publish ${product.name}`
+                            }
+                            title={
+                              product.is_published ? "Unpublish" : "Publish"
+                            }
+                            style={actionButtonStyle}
+                            onMouseEnter={handleActionMouseEnter}
+                            onMouseLeave={handleActionMouseLeave}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#470d20] disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {product.is_published ? (
+                              <EyeOff size={15} />
+                            ) : (
+                              <Eye size={15} />
+                            )}
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
             )}
           </div>

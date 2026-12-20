@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useState,
   type ReactNode,
@@ -12,82 +13,174 @@ import {
 
 import { CART_EVENT, readCart, writeCart, type CartItem } from "@/lib/cart";
 
-type NewCartItem = Omit<CartItem, "quantity">;
-
 type CartContextValue = {
   items: CartItem[];
-  addItem: (item: NewCartItem, quantity: number) => void;
-  updateQuantity: (id: string, quantity: number) => void;
+  itemCount: number;
+  subtotal: number;
+  originalSubtotal: number;
+  savings: number;
+  addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
   removeItem: (id: string) => void;
+  updateQuantity: (id: string, quantity: number) => void;
+  clearCart: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-export default function CartProvider({ children }: { children: ReactNode }) {
+export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
+  const [isReady, setIsReady] = useState(false);
+
+  // Identifies updates initiated by this provider.
+  const providerId = useId();
 
   useEffect(() => {
-    const syncCart = () => setItems(readCart());
+    setItems(readCart());
+    setIsReady(true);
 
-    syncCart();
+    const syncCart = (event: Event) => {
+      // Ignore this provider's own write event.
+      if (
+        event instanceof CustomEvent &&
+        event.detail?.sourceId === providerId
+      ) {
+        return;
+      }
+
+      setItems(readCart());
+    };
+
+    const syncStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === "aurelis-cart") {
+        setItems(readCart());
+      }
+    };
 
     window.addEventListener(CART_EVENT, syncCart);
-    window.addEventListener("storage", syncCart);
+    window.addEventListener("storage", syncStorage);
 
     return () => {
       window.removeEventListener(CART_EVENT, syncCart);
-      window.removeEventListener("storage", syncCart);
+      window.removeEventListener("storage", syncStorage);
     };
-  }, []);
+  }, [providerId]);
 
-  const saveItems = useCallback((nextItems: CartItem[]) => {
-    setItems(nextItems);
-    writeCart(nextItems);
-  }, []);
+  useEffect(() => {
+    if (!isReady) return;
+
+    writeCart(items, providerId);
+  }, [items, isReady, providerId]);
 
   const addItem = useCallback(
-    (item: NewCartItem, quantity: number) => {
-      const existing = items.find((entry) => entry.id === item.id);
+    (item: Omit<CartItem, "quantity">, quantity = 1) => {
+      const safeQuantity = Math.max(1, Math.min(10, Math.floor(quantity)));
 
-      const nextItems = existing
-        ? items.map((entry) =>
-            entry.id === item.id
+      setItems((currentItems) => {
+        const existing = currentItems.find(
+          (existingItem) => existingItem.id === item.id,
+        );
+
+        if (existing) {
+          return currentItems.map((existingItem) =>
+            existingItem.id === item.id
               ? {
-                  ...entry,
-                  quantity: Math.min(10, entry.quantity + quantity),
+                  ...existingItem,
+                  price: item.price,
+                  originalPrice: item.originalPrice ?? null,
+                  discountPercent: item.discountPercent ?? 0,
+                  name: item.name,
+                  variantName: item.variantName,
+                  image: item.image,
+                  quantity: Math.min(10, existingItem.quantity + safeQuantity),
                 }
-              : entry,
-          )
-        : [...items, { ...item, quantity: Math.min(10, quantity) }];
+              : existingItem,
+          );
+        }
 
-      saveItems(nextItems);
+        return [
+          ...currentItems,
+          {
+            ...item,
+            originalPrice: item.originalPrice ?? null,
+            discountPercent: item.discountPercent ?? 0,
+            quantity: safeQuantity,
+          },
+        ];
+      });
     },
-    [items, saveItems],
+    [],
   );
 
-  const updateQuantity = useCallback(
-    (id: string, quantity: number) => {
-      const nextItems = items.map((item) =>
+  const removeItem = useCallback((id: string) => {
+    setItems((currentItems) => currentItems.filter((item) => item.id !== id));
+  }, []);
+
+  const updateQuantity = useCallback((id: string, quantity: number) => {
+    const safeQuantity = Math.floor(quantity);
+
+    if (safeQuantity <= 0) {
+      setItems((currentItems) => currentItems.filter((item) => item.id !== id));
+      return;
+    }
+
+    setItems((currentItems) =>
+      currentItems.map((item) =>
         item.id === id
-          ? { ...item, quantity: Math.max(1, Math.min(10, quantity)) }
+          ? { ...item, quantity: Math.min(10, safeQuantity) }
           : item,
-      );
+      ),
+    );
+  }, []);
 
-      saveItems(nextItems);
-    },
-    [items, saveItems],
+  const clearCart = useCallback(() => {
+    setItems([]);
+  }, []);
+
+  const itemCount = useMemo(
+    () => items.reduce((total, item) => total + item.quantity, 0),
+    [items],
   );
 
-  const removeItem = useCallback(
-    (id: string) => {
-      saveItems(items.filter((item) => item.id !== id));
-    },
-    [items, saveItems],
+  const subtotal = useMemo(
+    () => items.reduce((total, item) => total + item.price * item.quantity, 0),
+    [items],
   );
 
-  const value = useMemo(
-    () => ({ items, addItem, updateQuantity, removeItem }),
-    [items, addItem, updateQuantity, removeItem],
+  const originalSubtotal = useMemo(
+    () =>
+      items.reduce(
+        (total, item) =>
+          total + (item.originalPrice ?? item.price) * item.quantity,
+        0,
+      ),
+    [items],
+  );
+
+  const savings = Math.max(0, originalSubtotal - subtotal);
+
+  const value = useMemo<CartContextValue>(
+    () => ({
+      items,
+      itemCount,
+      subtotal,
+      originalSubtotal,
+      savings,
+      addItem,
+      removeItem,
+      updateQuantity,
+      clearCart,
+    }),
+    [
+      items,
+      itemCount,
+      subtotal,
+      originalSubtotal,
+      savings,
+      addItem,
+      removeItem,
+      updateQuantity,
+      clearCart,
+    ],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
@@ -97,7 +190,7 @@ export function useCart() {
   const context = useContext(CartContext);
 
   if (!context) {
-    throw new Error("useCart must be used inside CartProvider.");
+    throw new Error("useCart must be used within a CartProvider");
   }
 
   return context;

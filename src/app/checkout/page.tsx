@@ -112,10 +112,19 @@ export default function CheckoutPage() {
     division.districts.includes(selectedPublicDistrictName),
   )?.name;
 
+  // Current selling prices after product and scheduled discounts.
   const subtotal = items.reduce(
     (total, item) => total + item.price * item.quantity,
     0,
   );
+
+  // Original prices before product discounts.
+  const originalSubtotal = items.reduce(
+    (total, item) => total + (item.originalPrice ?? item.price) * item.quantity,
+    0,
+  );
+
+  const productSavings = Math.max(0, originalSubtotal - subtotal);
 
   const rewardIsApplied =
     verifiedReward !== null &&
@@ -123,6 +132,7 @@ export default function CheckoutPage() {
     verifiedReward.email === customerEmail.trim().toLowerCase() &&
     verifiedReward.subtotal === subtotal;
 
+  // The review reward is applied after normal product discounts.
   const rewardDiscount = rewardIsApplied ? verifiedReward.discount : 0;
   const estimatedTotal = subtotal - rewardDiscount;
 
@@ -225,6 +235,8 @@ export default function CheckoutPage() {
       deliveryMethod,
       paymentMethod,
       rewardCode: rewardIsApplied ? rewardCode.trim().toUpperCase() : "",
+      // Prices are deliberately not sent by the client.
+      // The server calculates and verifies all order prices.
       items: items.map((item) => ({
         productId: item.productId,
         variantId: item.variantId ?? null,
@@ -720,71 +732,110 @@ export default function CheckoutPage() {
               <h2 className="mb-8 font-serif text-3xl">Order summary</h2>
 
               <div className="space-y-6">
-                {items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex gap-4 border-b border-[#470d20]/10 pb-6"
-                  >
+                {items.map((item) => {
+                  const originalPrice = item.originalPrice ?? item.price;
+                  const hasDiscount = originalPrice > item.price;
+                  const itemSavings =
+                    (originalPrice - item.price) * item.quantity;
+
+                  return (
                     <div
-                      className="h-24 w-20 shrink-0 bg-[#e8dece] bg-cover bg-center"
-                      style={{
-                        backgroundImage: `url("${item.image}")`,
-                      }}
-                    />
+                      key={item.id}
+                      className="flex gap-4 border-b border-[#470d20]/10 pb-6"
+                    >
+                      <div
+                        className="h-24 w-20 shrink-0 bg-[#e8dece] bg-cover bg-center"
+                        style={{
+                          backgroundImage: `url("${item.image}")`,
+                        }}
+                      />
 
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <p className="font-serif text-lg leading-tight">
-                        {item.name}
-                      </p>
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <p className="font-serif text-lg leading-tight">
+                          {item.name}
+                        </p>
 
-                      <p className="mt-2 font-mono text-[10px] text-[#80645b]">
-                        {formatPrice(item.price)}
-                      </p>
-
-                      <div className="mt-auto flex items-center justify-between pt-3">
-                        <div className="flex items-center rounded-sm border border-[#470d20]/20">
-                          <button
-                            type="button"
-                            aria-label={`Decrease ${item.name} quantity`}
-                            disabled={item.quantity <= 1 || submitting}
-                            onClick={() =>
-                              updateQuantity(item.id, item.quantity - 1)
-                            }
-                            className="p-2 transition hover:bg-white disabled:opacity-30"
-                          >
-                            <Minus size={12} />
-                          </button>
-
-                          <span className="min-w-7 text-center font-mono text-xs">
-                            {item.quantity}
+                        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="font-mono text-[11px] font-semibold text-[#470d20]">
+                            {formatPrice(item.price)}
                           </span>
 
-                          <button
-                            type="button"
-                            aria-label={`Increase ${item.name} quantity`}
-                            disabled={item.quantity >= 10 || submitting}
-                            onClick={() =>
-                              updateQuantity(item.id, item.quantity + 1)
-                            }
-                            className="p-2 transition hover:bg-white disabled:opacity-30"
-                          >
-                            <Plus size={12} />
-                          </button>
+                          {hasDiscount && (
+                            <>
+                              <span className="font-mono text-[10px] text-[#80645b] line-through">
+                                {formatPrice(originalPrice)}
+                              </span>
+                              {item.discountPercent ? (
+                                <span className="rounded-full bg-[#470d20] px-2 py-0.5 font-mono text-[8px] font-semibold tracking-wide text-[#f1e8d8]">
+                                  {item.discountPercent}% OFF
+                                </span>
+                              ) : null}
+                            </>
+                          )}
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => removeItem(item.id)}
-                          disabled={submitting}
-                          aria-label={`Remove ${item.name}`}
-                          className="p-2 text-[#80645b] transition hover:text-red-800 disabled:opacity-30"
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        {hasDiscount && (
+                          <p className="mt-1 text-[10px] text-[#80645b]">
+                            You save {formatPrice(itemSavings)}
+                          </p>
+                        )}
+
+                        <div className="mt-auto flex items-center justify-between pt-3">
+                          <div className="flex items-center rounded-sm border border-[#470d20]/20">
+                            <button
+                              type="button"
+                              aria-label={`Decrease ${item.name} quantity`}
+                              disabled={item.quantity <= 1 || submitting}
+                              onClick={() =>
+                                updateQuantity(item.id, item.quantity - 1)
+                              }
+                              className="p-2 transition hover:bg-white disabled:opacity-30"
+                            >
+                              <Minus size={12} />
+                            </button>
+
+                            <span className="min-w-7 text-center font-mono text-xs">
+                              {item.quantity}
+                            </span>
+
+                            <button
+                              type="button"
+                              aria-label={`Increase ${item.name} quantity`}
+                              disabled={item.quantity >= 10 || submitting}
+                              onClick={() =>
+                                updateQuantity(item.id, item.quantity + 1)
+                              }
+                              className="p-2 transition hover:bg-white disabled:opacity-30"
+                            >
+                              <Plus size={12} />
+                            </button>
+                          </div>
+
+                          <div className="text-right">
+                            <p className="text-xs font-semibold tabular-nums">
+                              {formatPrice(item.price * item.quantity)}
+                            </p>
+                            {hasDiscount && (
+                              <p className="mt-0.5 text-[10px] text-[#80645b] line-through">
+                                {formatPrice(originalPrice * item.quantity)}
+                              </p>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => removeItem(item.id)}
+                            disabled={submitting}
+                            aria-label={`Remove ${item.name}`}
+                            className="p-2 text-[#80645b] transition hover:text-red-800 disabled:opacity-30"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="mt-8 rounded-sm border border-[#470d20]/15 bg-white/50 p-5">
@@ -855,7 +906,23 @@ export default function CheckoutPage() {
 
               <div className="mt-8 space-y-4 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-[#80645b]">Subtotal</span>
+                  <span className="text-[#80645b]">Original subtotal</span>
+                  <span className="font-medium tabular-nums">
+                    {formatPrice(originalSubtotal)}
+                  </span>
+                </div>
+
+                {productSavings > 0 && (
+                  <div className="flex justify-between gap-4 text-green-800">
+                    <span>Product discounts</span>
+                    <span className="font-medium tabular-nums">
+                      -{formatPrice(productSavings)}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex justify-between">
+                  <span className="text-[#80645b]">Discounted subtotal</span>
                   <span className="font-medium tabular-nums">
                     {formatPrice(subtotal)}
                   </span>
@@ -889,8 +956,8 @@ export default function CheckoutPage() {
 
                   <p className="mt-2 text-right text-[10px] text-[#80645b]">
                     {rewardIsApplied
-                      ? "30% reward discount applied. Delivery fee confirmed separately."
-                      : "Delivery fee confirmed separately."}
+                      ? "Product discounts and 30% reward applied. Delivery fee confirmed separately."
+                      : "Product discounts applied. Delivery fee confirmed separately."}
                   </p>
                 </div>
               </div>

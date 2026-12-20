@@ -9,6 +9,8 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Minus,
   Plus,
   ShoppingBag,
@@ -27,23 +29,94 @@ export default function ProductDetail({
   relatedProducts,
   variants,
 }: ProductDetailProps) {
+  const { addItem } = useCart();
+
   const [quantity, setQuantity] = useState(1);
   const [selectedVariantId, setSelectedVariantId] = useState(
     variants[0]?.id ?? "",
   );
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [added, setAdded] = useState(false);
   const [message, setMessage] = useState("");
-  const { addItem } = useCart();
 
   const selectedVariant =
     variants.find((variant) => variant.id === selectedVariantId) ?? null;
 
   const currentPrice = selectedVariant?.price ?? product.price;
-  const currentImage = selectedVariant?.image || product.image;
 
-  const isAvailable = selectedVariant
+  const currentOriginalPrice = selectedVariant?.oldPrice ?? product.oldPrice;
+
+  const currentDiscountPercent = selectedVariant
+    ? selectedVariant.discountPercent
+    : (product.discountPercent ?? 0);
+
+  const galleryImages = product.images?.length
+    ? product.images
+    : product.image
+      ? [
+          {
+            id: "primary",
+            url: product.image,
+            alt: product.name,
+            isPrimary: true,
+            sortOrder: 0,
+          },
+        ]
+      : [];
+
+  const selectedVariantImage = selectedVariant?.image;
+
+  const currentImage =
+    selectedVariantImage ||
+    galleryImages[selectedImageIndex]?.url ||
+    product.image;
+
+  const variantHasStock = selectedVariant
     ? selectedVariant.stockQuantity > 0
-    : product.availability === "Available";
+    : false;
+
+  const productHasStock = (product.stockQuantity ?? 0) > 0;
+
+  const canBackorder = product.allowBackorder === true;
+
+  const isAvailable =
+    variants.length > 0
+      ? variantHasStock || canBackorder
+      : productHasStock || canBackorder;
+
+  const isBackorder =
+    isAvailable && (variants.length > 0 ? !variantHasStock : !productHasStock);
+
+  const availableStock = selectedVariant
+    ? selectedVariant.stockQuantity
+    : (product.stockQuantity ?? 0);
+
+  const currentSku = selectedVariant?.sku || product.sku;
+
+  const dimensions = product.dimensions;
+  const hasDimensions =
+    dimensions &&
+    (dimensions.length !== null ||
+      dimensions.width !== null ||
+      dimensions.height !== null);
+
+  function selectVariant(variantId: string) {
+    setSelectedVariantId(variantId);
+    setQuantity(1);
+    setMessage("");
+    setAdded(false);
+    setSelectedImageIndex(0);
+  }
+
+  function changeImage(direction: -1 | 1) {
+    if (galleryImages.length <= 1) return;
+
+    setSelectedImageIndex((current) => {
+      return (
+        (current + direction + galleryImages.length) % galleryImages.length
+      );
+    });
+  }
 
   function addToBag() {
     if (!isAvailable) return;
@@ -85,55 +158,138 @@ export default function ProductDetail({
   return (
     <main className="min-h-screen bg-[#f8f4ed] text-[#470d20]">
       {/* BREADCRUMB */}
-      <div className="mx-auto max-w-[1440px] px-5 pt-7 sm:px-8 lg:px-16">
+      <div className="mx-auto max-w-[1440px] px-5 pt-24 sm:px-8 sm:pt-28 lg:px-16">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[9px] tracking-[0.13em] text-[#8b6d66]">
-          <Link href="/" className="hover:text-[#470d20]">
+          <Link href="/" className="transition-colors hover:text-[#470d20]">
             HOME
           </Link>
+
           <span>/</span>
-          <Link href="/shop" className="hover:text-[#470d20]">
+
+          <Link href="/shop" className="transition-colors hover:text-[#470d20]">
             SHOP
           </Link>
+
           <span>/</span>
+
           <span className="text-[#470d20]">{product.name.toUpperCase()}</span>
         </div>
       </div>
 
       {/* PRODUCT */}
       <section className="mx-auto grid max-w-[1440px] gap-10 px-5 py-9 sm:px-8 sm:py-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-20 lg:px-16 lg:py-16">
-        {/* IMAGE */}
+        {/* IMAGE GALLERY */}
         <div>
-          <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#e8dece]">
+          <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#e8dece]">
             {currentImage ? (
               <img
+                key={currentImage}
                 src={currentImage}
-                alt={product.name}
+                alt={
+                  selectedVariantImage
+                    ? `${product.name} - ${selectedVariant?.name}`
+                    : galleryImages[selectedImageIndex]?.alt || product.name
+                }
                 className="h-full w-full object-cover"
                 fetchPriority="high"
               />
             ) : (
-              <span className="font-serif text-3xl italic text-[#8b6d66]">
-                AURELIS
+              <div className="flex h-full items-center justify-center">
+                <span className="font-serif text-4xl italic text-[#8b6d66]">
+                  AURELIS
+                </span>
+              </div>
+            )}
+
+            {/* DISCOUNT / PRODUCT BADGE */}
+            {(currentDiscountPercent > 0 || product.badge) && (
+              <span className="absolute top-5 left-5 bg-[#f1e8d8] px-4 py-2.5 font-mono text-[9px] tracking-[0.13em] text-[#470d20]">
+                {currentDiscountPercent > 0
+                  ? `${currentDiscountPercent}% OFF`
+                  : product.badge}
               </span>
             )}
 
-            {product.badge && (
-              <span className="absolute top-5 left-5 bg-[#f1e8d8] px-3 py-2 font-mono text-[8px] tracking-[0.14em] text-[#470d20]">
-                {product.badge}
+            {product.isBestseller && (
+              <span className="absolute top-5 right-5 bg-[#350817] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#f1e8d8]">
+                BESTSELLER
               </span>
             )}
 
-            <span className="absolute right-5 bottom-5 bg-[#350817] px-4 py-3 font-mono text-[8px] tracking-[0.15em] text-[#f1e8d8]">
-              AURELIS SELECTION
-            </span>
+            {/* IMAGE NAVIGATION */}
+            {galleryImages.length > 1 && !selectedVariantImage && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => changeImage(-1)}
+                  aria-label="Previous product image"
+                  className="absolute top-1/2 left-4 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#f1e8d8]/90 text-[#470d20] shadow-sm transition hover:bg-white"
+                >
+                  <ChevronLeft size={19} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => changeImage(1)}
+                  aria-label="Next product image"
+                  className="absolute top-1/2 right-4 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#f1e8d8]/90 text-[#470d20] shadow-sm transition hover:bg-white"
+                >
+                  <ChevronRight size={19} />
+                </button>
+
+                <span className="absolute right-5 bottom-5 bg-[#350817] px-4 py-3 font-mono text-[8px] tracking-[0.15em] text-[#f1e8d8]">
+                  {String(selectedImageIndex + 1).padStart(2, "0")} /{" "}
+                  {String(galleryImages.length).padStart(2, "0")}
+                </span>
+              </>
+            )}
+
+            {!galleryImages.length && (
+              <span className="absolute right-5 bottom-5 bg-[#350817] px-4 py-3 font-mono text-[8px] tracking-[0.15em] text-[#f1e8d8]">
+                AURELIS SELECTION
+              </span>
+            )}
           </div>
 
-          <div className="mt-4 flex items-center justify-between border-b border-[#470d20]/15 pb-4">
+          {/* THUMBNAILS */}
+          {galleryImages.length > 1 && (
+            <div className="mt-4 grid grid-cols-5 gap-3 sm:grid-cols-6">
+              {galleryImages.map((image, index) => {
+                const isSelected =
+                  !selectedVariantImage && selectedImageIndex === index;
+
+                return (
+                  <button
+                    key={image.id}
+                    type="button"
+                    onClick={() => setSelectedImageIndex(index)}
+                    aria-label={`View product image ${index + 1}`}
+                    aria-pressed={isSelected}
+                    className={`aspect-square overflow-hidden rounded-lg border-2 transition ${
+                      isSelected
+                        ? "border-[#470d20]"
+                        : "border-transparent opacity-65 hover:opacity-100"
+                    }`}
+                  >
+                    <img
+                      src={image.url}
+                      alt={image.alt || `${product.name} image ${index + 1}`}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="mt-5 flex items-center justify-between border-b border-[#470d20]/15 pb-4">
             <p className="font-mono text-[8px] tracking-[0.14em] text-[#8b6d66]">
               CONSIDERED. CURATED. YOURS.
             </p>
+
             <p className="font-mono text-[8px] tracking-[0.12em] text-[#8b6d66]">
-              PRODUCT / {product.id.toUpperCase()}
+              PRODUCT / {product.id.slice(0, 8).toUpperCase()}
             </p>
           </div>
         </div>
@@ -148,36 +304,66 @@ export default function ProductDetail({
             BACK TO COLLECTION
           </Link>
 
-          <p className="font-mono text-[9px] tracking-[0.19em] text-[#8b6d66]">
-            {product.category.toUpperCase()}
-          </p>
+          {/* BRAND AND CATEGORY */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[9px] tracking-[0.17em] text-[#8b6d66]">
+            {product.brand && (
+              <>
+                <span>{product.brand.toUpperCase()}</span>
+                <span className="text-[#b9a58a]">/</span>
+              </>
+            )}
+
+            <span>{product.category.toUpperCase()}</span>
+          </div>
 
           <h1 className="mt-5 max-w-[650px] font-serif text-5xl leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-[76px]">
             {product.name}
           </h1>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <span className="text-xl font-semibold">
+          {product.shortDescription && (
+            <p className="mt-5 max-w-[520px] text-sm leading-7 text-[#76645d]">
+              {product.shortDescription}
+            </p>
+          )}
+
+          {/* PRICING */}
+          <div className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="text-2xl font-semibold text-[#350817]">
               {formatPrice(currentPrice)}
             </span>
 
-            {!selectedVariant && product.oldPrice !== null && (
-              <>
+            {currentOriginalPrice !== null &&
+              currentOriginalPrice > currentPrice && (
                 <span className="text-base text-[#9a8980] line-through">
-                  {formatPrice(product.oldPrice)}
+                  {formatPrice(currentOriginalPrice)}
                 </span>
-                <span className="bg-[#470d20] px-2.5 py-1.5 font-mono text-[8px] tracking-[0.1em] text-[#f1e8d8]">
-                  SPECIAL PRICE
-                </span>
-              </>
+              )}
+
+            {currentDiscountPercent > 0 && (
+              <span className="bg-[#470d20] px-3 py-2 font-mono text-[8px] tracking-[0.1em] text-[#f1e8d8]">
+                SAVE {currentDiscountPercent}%
+              </span>
             )}
           </div>
 
+          {currentOriginalPrice !== null &&
+            currentOriginalPrice > currentPrice && (
+              <p className="mt-2 text-xs text-[#8b6d66]">
+                You save {formatPrice(currentOriginalPrice - currentPrice)} on
+                this item.
+              </p>
+            )}
+
           <div className="mt-8 h-px w-full bg-[#470d20]/15" />
 
-          <p className="mt-8 max-w-[520px] text-sm leading-8 text-[#76645d]">
-            {product.description}
-          </p>
+          {/* DESCRIPTION */}
+          {product.description && (
+            <div className="mt-8">
+              <p className="max-w-[520px] whitespace-pre-line text-sm leading-8 text-[#76645d]">
+                {product.description}
+              </p>
+            </div>
+          )}
 
           {/* VARIANT SELECTOR */}
           {variants.length > 0 && (
@@ -192,31 +378,41 @@ export default function ProductDetail({
               <select
                 id="product-variant"
                 value={selectedVariantId}
-                onChange={(event) => {
-                  setSelectedVariantId(event.target.value);
-                  setQuantity(1);
-                  setMessage("");
-                  setAdded(false);
-                }}
+                onChange={(event) => selectVariant(event.target.value)}
                 className="w-full rounded-xl border border-[#470d20]/20 bg-white/70 px-4 py-4 text-sm text-[#470d20] outline-none transition focus:border-[#470d20]"
               >
-                {variants.map((variant) => (
-                  <option key={variant.id} value={variant.id}>
-                    {variant.name}
-                    {variant.stockQuantity <= 0 ? " — Sold out" : ""}
-                    {variant.price !== null
-                      ? ` — ${formatPrice(variant.price)}`
-                      : ""}
-                  </option>
-                ))}
+                {variants.map((variant) => {
+                  const variantAvailable =
+                    variant.stockQuantity > 0 || canBackorder;
+
+                  return (
+                    <option key={variant.id} value={variant.id}>
+                      {variant.name}
+                      {!variantAvailable ? " — Sold out" : ""}
+                      {variant.price !== null
+                        ? ` — ${formatPrice(variant.price)}`
+                        : ""}
+                    </option>
+                  );
+                })}
               </select>
 
               {selectedVariant && (
-                <p className="mt-2 text-xs text-[#8b6d66]">
-                  {selectedVariant.stockQuantity > 0
-                    ? `${selectedVariant.stockQuantity} available`
-                    : "This option is currently sold out"}
-                </p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#8b6d66]">
+                  <span>
+                    {selectedVariant.stockQuantity > 0
+                      ? `${selectedVariant.stockQuantity} available`
+                      : canBackorder
+                        ? "Available on backorder"
+                        : "This option is currently sold out"}
+                  </span>
+
+                  {selectedVariant.sku && (
+                    <span className="font-mono text-[9px]">
+                      SKU: {selectedVariant.sku}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -225,12 +421,27 @@ export default function ProductDetail({
           <div className="mt-8 flex items-center gap-3">
             <span
               className={`h-2 w-2 rounded-full ${
-                isAvailable ? "bg-[#71866b]" : "bg-[#a65c52]"
+                !isAvailable
+                  ? "bg-[#a65c52]"
+                  : isBackorder
+                    ? "bg-[#b99a57]"
+                    : "bg-[#71866b]"
               }`}
             />
+
             <span className="font-mono text-[9px] tracking-[0.13em] text-[#76645d]">
-              {isAvailable ? "AVAILABLE" : "SOLD OUT"}
+              {!isAvailable
+                ? "SOLD OUT"
+                : isBackorder
+                  ? "AVAILABLE ON BACKORDER"
+                  : "IN STOCK"}
             </span>
+
+            {isAvailable && !isBackorder && availableStock > 0 && (
+              <span className="text-xs text-[#8b6d66]">
+                {availableStock} available
+              </span>
+            )}
           </div>
 
           {/* QUANTITY */}
@@ -282,11 +493,13 @@ export default function ProductDetail({
             className="mt-7 flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-[#470d20] px-6 py-4 font-mono text-[10px] tracking-[0.16em] text-[#f1e8d8] uppercase transition-colors hover:bg-[#64152f] disabled:cursor-not-allowed disabled:bg-[#8b6d66]"
           >
             {added ? <Check size={17} /> : <ShoppingBag size={17} />}
+
             {!isAvailable
               ? "CURRENTLY SOLD OUT"
               : added
                 ? "ADDED TO YOUR BAG"
                 : "ADD TO BAG"}
+
             {isAvailable && <ArrowUpRight size={15} className="ml-auto" />}
           </button>
 
@@ -300,40 +513,132 @@ export default function ProductDetail({
             </p>
           )}
 
+          {/* PRODUCT REFERENCE */}
           <div className="mt-8 border-y border-[#470d20]/15">
+            {currentSku && (
+              <div className="flex items-center justify-between border-b border-[#470d20]/10 py-5">
+                <span className="font-mono text-[9px] tracking-[0.13em] text-[#8b6d66]">
+                  SKU
+                </span>
+
+                <span className="text-xs">{currentSku}</span>
+              </div>
+            )}
+
             <div className="flex items-center justify-between py-5">
               <span className="font-mono text-[9px] tracking-[0.13em] text-[#8b6d66]">
-                PRODUCT REFERENCE
+                PRODUCT TYPE
               </span>
-              <span className="text-xs">{product.id.toUpperCase()}</span>
+
+              <span className="text-xs capitalize">
+                {product.productType || "Physical"}
+              </span>
             </div>
           </div>
 
-          {/* PRODUCT DETAILS */}
-          {product.details.length > 0 && (
-            <div className="mt-9">
+          {/* SPECIFICATIONS */}
+          {(product.attributes?.length ||
+            product.details.length > 0 ||
+            product.weightGrams !== null ||
+            hasDimensions ||
+            product.shippingClass ||
+            product.isFragile) && (
+            <div className="mt-10">
               <p className="font-mono text-[9px] tracking-[0.17em] text-[#8b6d66]">
-                THE DETAILS
+                PRODUCT SPECIFICATIONS
               </p>
 
-              <ul className="mt-5 space-y-4">
-                {product.details.map((detail) => (
-                  <li
-                    key={detail}
-                    className="flex items-start gap-3 text-sm text-[#76645d]"
+              <div className="mt-5 divide-y divide-[#470d20]/10 border-y border-[#470d20]/10">
+                {product.attributes?.map((attribute) => (
+                  <div
+                    key={attribute.id}
+                    className="flex items-start justify-between gap-5 py-4"
                   >
-                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#b9a58a]" />
-                    {detail}
-                  </li>
+                    <span className="text-xs text-[#8b6d66]">
+                      {attribute.name}
+                    </span>
+
+                    <span className="max-w-[60%] text-right text-xs text-[#470d20]">
+                      {attribute.value}
+                    </span>
+                  </div>
                 ))}
-              </ul>
+
+                {product.weightGrams !== null &&
+                  product.weightGrams !== undefined && (
+                    <div className="flex items-center justify-between gap-5 py-4">
+                      <span className="text-xs text-[#8b6d66]">Weight</span>
+                      <span className="text-xs text-[#470d20]">
+                        {product.weightGrams >= 1000
+                          ? `${(product.weightGrams / 1000).toFixed(2)} kg`
+                          : `${product.weightGrams} g`}
+                      </span>
+                    </div>
+                  )}
+
+                {hasDimensions && (
+                  <div className="flex items-center justify-between gap-5 py-4">
+                    <span className="text-xs text-[#8b6d66]">Dimensions</span>
+
+                    <span className="text-right text-xs text-[#470d20]">
+                      {[
+                        dimensions?.length,
+                        dimensions?.width,
+                        dimensions?.height,
+                      ]
+                        .map((value) => value ?? "—")
+                        .join(" × ")}{" "}
+                      cm
+                    </span>
+                  </div>
+                )}
+
+                {product.shippingClass && (
+                  <div className="flex items-center justify-between gap-5 py-4">
+                    <span className="text-xs text-[#8b6d66]">
+                      Shipping class
+                    </span>
+
+                    <span className="text-xs capitalize text-[#470d20]">
+                      {product.shippingClass}
+                    </span>
+                  </div>
+                )}
+
+                {product.isFragile && (
+                  <div className="flex items-center justify-between gap-5 py-4">
+                    <span className="text-xs text-[#8b6d66]">Handling</span>
+
+                    <span className="text-xs text-[#470d20]">
+                      Fragile — handle with care
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* LEGACY PRODUCT DETAILS */}
+              {product.details.length > 0 && (
+                <ul className="mt-6 space-y-3">
+                  {product.details.map((detail, index) => (
+                    <li
+                      key={`${detail}-${index}`}
+                      className="flex items-start gap-3 text-sm text-[#76645d]"
+                    >
+                      <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#b9a58a]" />
+                      {detail}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
 
+          {/* BRAND PHILOSOPHY */}
           <div className="mt-10 bg-[#efe6d8] p-6 sm:p-7">
             <p className="font-mono text-[9px] tracking-[0.17em] text-[#8b6d66]">
               THE AURELIS PHILOSOPHY
             </p>
+
             <p className="mt-3 font-serif text-2xl leading-tight">
               Beyond Ordinary,
               <span className="block italic">Within Reach.</span>
@@ -354,6 +659,7 @@ export default function ProductDetail({
                 <p className="font-mono text-[9px] tracking-[0.18em] text-[#d2bea5]">
                   CONTINUE DISCOVERING
                 </p>
+
                 <h2 className="mt-3 font-serif text-4xl sm:text-5xl">
                   You may also like.
                 </h2>
@@ -372,9 +678,9 @@ export default function ProductDetail({
                 <Link
                   href={`/products/${item.slug}`}
                   key={item.id}
-                  className="group"
+                  className="group min-w-0"
                 >
-                  <div className="flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#470d20]">
+                  <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-xl bg-[#470d20]">
                     {item.image ? (
                       <img
                         src={item.image}
@@ -387,6 +693,12 @@ export default function ProductDetail({
                         AURELIS
                       </span>
                     )}
+
+                    {item.discountPercent && item.discountPercent > 0 && (
+                      <span className="absolute top-3 left-3 bg-[#f1e8d8] px-2.5 py-2 font-mono text-[8px] tracking-[0.1em] text-[#470d20]">
+                        {item.discountPercent}% OFF
+                      </span>
+                    )}
                   </div>
 
                   <p className="mt-4 font-mono text-[7px] tracking-[0.12em] text-[#d2bea5] sm:text-[8px]">
@@ -397,15 +709,24 @@ export default function ProductDetail({
                     <h3 className="font-serif text-xl sm:text-2xl">
                       {item.name}
                     </h3>
+
                     <ArrowUpRight
                       size={15}
                       className="mt-1 shrink-0 text-[#d2bea5] transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"
                     />
                   </div>
 
-                  <p className="mt-2 text-xs text-[#d2bea5]">
-                    {formatPrice(item.price)}
-                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-xs text-[#f1e8d8]">
+                      {formatPrice(item.price)}
+                    </span>
+
+                    {item.oldPrice !== null && (
+                      <span className="text-[10px] text-[#b9a58a] line-through">
+                        {formatPrice(item.oldPrice)}
+                      </span>
+                    )}
+                  </div>
                 </Link>
               ))}
             </div>

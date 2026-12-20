@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import CartProvider from "@/components/cart-provider";
+import { CartProvider } from "@/components/cart-provider";
 import StorefrontShell from "@/components/storefront-shell";
 import { Cormorant_Garamond, Manrope, DM_Mono } from "next/font/google";
 import "./globals.css";

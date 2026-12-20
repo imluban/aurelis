@@ -87,6 +87,8 @@ function ProductCard({
   index: number;
   featured?: boolean;
 }) {
+  const discountPercent = product.discountPercent ?? 0;
+
   return (
     <article
       className={`group min-w-0 ${
@@ -111,9 +113,9 @@ function ProductCard({
             </div>
           )}
 
-          {product.badge && (
+          {(discountPercent > 0 || product.badge) && (
             <span className="absolute top-3 left-3 rounded-full bg-[#f8f4ed] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#470d20]">
-              {product.badge}
+              {discountPercent > 0 ? `${discountPercent}% OFF` : product.badge}
             </span>
           )}
 
@@ -137,14 +139,26 @@ function ProductCard({
             {product.name}
           </h3>
 
+          {product.shortDescription && (
+            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#79534f]">
+              {product.shortDescription}
+            </p>
+          )}
+
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium text-[#470d20]">
+            <span className="text-sm font-semibold text-[#470d20]">
               {formatPrice(product.price)}
             </span>
 
-            {product.oldPrice !== null && (
-              <span className="text-xs text-[#79534f] line-through">
+            {product.oldPrice !== null && product.oldPrice !== undefined && (
+              <span className="text-xs text-[#8b8178] line-through">
                 {formatPrice(product.oldPrice)}
+              </span>
+            )}
+
+            {discountPercent > 0 && (
+              <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
+                SAVE {discountPercent}%
               </span>
             )}
           </div>
@@ -206,7 +220,6 @@ function CategoryCard({
         index === 0 ? "lg:row-span-2 lg:min-h-full" : ""
       }`}
     >
-      {/* Full-card background image */}
       {coverImage ? (
         <div
           aria-hidden="true"
@@ -220,11 +233,9 @@ function CategoryCard({
         <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#64152f] via-[#350817] to-[#20040d]" />
       )}
 
-      {/* Consistent image treatment */}
       <div className="absolute inset-0 z-10 bg-gradient-to-b from-[#20040d]/35 via-[#250711]/25 to-[#1c050d]/95" />
       <div className="absolute inset-0 z-10 bg-gradient-to-r from-[#250711]/25 to-transparent" />
 
-      {/* Top details */}
       <div className="relative z-20 flex items-center justify-between">
         <span className="font-mono text-[10px] tracking-[0.18em] text-[#f1e8d8]/85">
           COLLECTION / {String(index + 1).padStart(2, "0")}
@@ -238,7 +249,6 @@ function CategoryCard({
         </span>
       </div>
 
-      {/* Category details */}
       <div className="relative z-20 mt-16">
         <div className="mb-4 flex items-center gap-3">
           <span className="h-px w-8 bg-[#d2bea5]" />
@@ -275,22 +285,23 @@ async function HomeContent() {
   const { categories, products, error } = catalogue;
 
   const featuredProducts = products
-    .filter((product) => product.badge === "FEATURED")
+    .filter((product) => product.isFeatured)
+    .sort((a, b) => b.date - a.date)
     .slice(0, 4);
 
-  const newArrivals = [...products].sort((a, b) => b.date - a.date).slice(0, 4);
+  const newArrivals = products
+    .filter((product) => product.isNewArrival)
+    .sort((a, b) => b.date - a.date)
+    .slice(0, 4);
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#f8f4ed] text-[#470d20]">
-      {/* HERO */}
       <HomeHero />
 
-      {/* BRAND INTRODUCTION */}
       <section
         id="brand-intro"
         className="relative isolate overflow-hidden border-b border-[#470d20]/10 bg-[#f1e8d8] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28"
       >
-        {/* Soft champagne silk background */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-20 bg-cover bg-center bg-no-repeat"
@@ -299,15 +310,13 @@ async function HomeContent() {
           }}
         />
 
-        {/* Cream overlay */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 bg-[#f1e8d8]/70"
         />
 
         <div className="relative z-10 mx-auto grid max-w-[1440px] gap-9 md:grid-cols-[0.8fr_1.5fr] md:items-stretch">
-          {/* Editorial label */}
-          <div className="md:border-r md:border-[#b9a58a]/60 md:pr-9 pt-45">
+          <div className="pt-45 md:border-r md:border-[#b9a58a]/60 md:pr-9">
             <SectionLabel>A DIFFERENT KIND OF DISCOVERY</SectionLabel>
 
             <div className="mt-5 flex items-center gap-3 text-[#8b705e]">
@@ -319,7 +328,6 @@ async function HomeContent() {
             </div>
           </div>
 
-          {/* Main brand introduction */}
           <div className="md:pl-2">
             <h2 className="max-w-[900px] font-serif text-4xl leading-[1.08] tracking-[-0.04em] text-[#470d20] sm:text-5xl lg:text-6xl">
               Not just things you need.
@@ -335,9 +343,7 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* CATEGORY DISCOVERY */}
       <section className="relative isolate overflow-hidden bg-[#350817] px-5 py-20 text-[#f1e8d8] sm:px-8 sm:py-24 lg:px-16 lg:py-28">
-        {/* Folded burgundy fabric background */}
         <div
           className="pointer-events-none absolute inset-0 z-[-2] bg-cover bg-center"
           style={{
@@ -345,10 +351,7 @@ async function HomeContent() {
           }}
         />
 
-        {/* Dark wine overlay for consistent contrast */}
         <div className="pointer-events-none absolute inset-0 z-[-1] bg-[#350817]/1" />
-
-        {/* Subtle depth around the edges */}
         <div className="pointer-events-none absolute inset-0 z-[-1] bg-gradient-to-b from-[#250711]/45 via-transparent to-[#250711]/55" />
 
         <div className="relative z-10 mx-auto max-w-[1440px]">
@@ -404,9 +407,7 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* FEATURED PRODUCTS */}
       <section className="relative isolate overflow-hidden bg-[#f1e8d8] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28">
-        {/* Cream background image */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-20 bg-cover bg-center bg-no-repeat"
@@ -416,7 +417,6 @@ async function HomeContent() {
           }}
         />
 
-        {/* Soft cream overlay */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 bg-[#f1e8d8]/40"
@@ -495,9 +495,7 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* BRAND STATEMENT */}
       <section className="relative isolate overflow-hidden bg-[#350817] px-5 py-24 text-[#f8f4ed] sm:px-8 sm:py-32 lg:px-16 lg:py-36">
-        {/* Background image */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-20 bg-cover bg-center bg-no-repeat"
@@ -506,14 +504,12 @@ async function HomeContent() {
           }}
         />
 
-        {/* Burgundy overlay */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(53,8,23,0.94)_0%,rgba(53,8,23,0.84)_40%,rgba(53,8,23,0.68)_100%)]"
         />
 
         <div className="relative mx-auto grid max-w-[1440px] gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-20">
-          {/* Introductory thought */}
           <div className="lg:pt-3">
             <SectionLabel light>THE THOUGHT BEHIND AURELIS</SectionLabel>
 
@@ -522,7 +518,6 @@ async function HomeContent() {
             </p>
           </div>
 
-          {/* Main statement */}
           <div>
             <h2 className="max-w-[850px] font-serif text-5xl leading-[1.04] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
               More meaning in
@@ -548,9 +543,7 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* NEW ARRIVALS */}
       <section className="relative isolate overflow-hidden bg-[#f1e8d8] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28">
-        {/* Cream background image */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-20 bg-cover bg-center bg-no-repeat"
@@ -559,7 +552,6 @@ async function HomeContent() {
           }}
         />
 
-        {/* Soft cream overlay */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 bg-[#f1e8d8]/80"
@@ -606,10 +598,8 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* CUSTOMER REVIEWS */}
       <CustomerReviews />
 
-      {/* NEWSLETTER SIGNUP */}
       <NewsletterSignup />
     </main>
   );

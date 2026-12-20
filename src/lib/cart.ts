@@ -1,4 +1,3 @@
-
 export type CartItem = {
   /** Unique cart-line ID: product ID for simple products, product:variant for variants. */
   id: string;
@@ -7,7 +6,16 @@ export type CartItem = {
   variantName: string | null;
   slug: string;
   name: string;
+
+  /** Effective selling price at the time the item was added. */
   price: number;
+
+  /** Original price before the product discount, when applicable. */
+  originalPrice?: number | null;
+
+  /** Product discount percentage, when applicable. */
+  discountPercent?: number;
+
   image: string;
   quantity: number;
 };
@@ -40,10 +48,22 @@ export function readCart(): CartItem[] {
         return [];
       }
 
-      // Migrate older cart entries that only stored the product ID.
       const legacy = item as Partial<CartItem>;
+
       const productId =
         typeof legacy.productId === "string" ? legacy.productId : item.id;
+
+      const originalPrice =
+        typeof legacy.originalPrice === "number" &&
+        Number.isFinite(legacy.originalPrice)
+          ? legacy.originalPrice
+          : null;
+
+      const discountPercent =
+        typeof legacy.discountPercent === "number" &&
+        Number.isFinite(legacy.discountPercent)
+          ? Math.max(0, Math.min(100, legacy.discountPercent))
+          : 0;
 
       return [
         {
@@ -56,6 +76,8 @@ export function readCart(): CartItem[] {
           slug: item.slug,
           name: item.name,
           price: item.price,
+          originalPrice,
+          discountPercent,
           image: item.image,
           quantity: Math.min(10, Math.floor(item.quantity)),
         },
@@ -66,10 +88,19 @@ export function readCart(): CartItem[] {
   }
 }
 
-export function writeCart(items: CartItem[]) {
+/**
+ * Saves the cart and notifies other listeners.
+ * sourceId identifies the component that initiated the update.
+ */
+export function writeCart(items: CartItem[], sourceId?: string) {
   try {
     window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
-    window.dispatchEvent(new Event(CART_EVENT));
+
+    window.dispatchEvent(
+      new CustomEvent(CART_EVENT, {
+        detail: { sourceId },
+      }),
+    );
   } catch {
     // Keep the storefront usable if browser storage is unavailable.
   }
@@ -79,6 +110,26 @@ export function getCartCount(items: CartItem[]) {
   return items.reduce((total, item) => total + item.quantity, 0);
 }
 
+/** Subtotal using effective selling prices. */
 export function getCartSubtotal(items: CartItem[]) {
   return items.reduce((total, item) => total + item.price * item.quantity, 0);
+}
+
+/** Subtotal using original prices, falling back to selling price. */
+export function getCartOriginalSubtotal(items: CartItem[]) {
+  return items.reduce(
+    (total, item) => total + (item.originalPrice ?? item.price) * item.quantity,
+    0,
+  );
+}
+
+/** Total savings from product discounts currently represented in the cart. */
+export function getCartSavings(items: CartItem[]) {
+  return items.reduce(
+    (total, item) =>
+      total +
+      Math.max(0, (item.originalPrice ?? item.price) - item.price) *
+        item.quantity,
+    0,
+  );
 }

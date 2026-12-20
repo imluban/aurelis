@@ -1,7 +1,14 @@
-import "server-only";
-
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import type { Product } from "@/lib/products";
+
+import {
+  calculateDiscountPercent,
+  fromPaisa,
+  getEffectivePricePaisa,
+  type Product,
+  type ProductAttribute,
+  type ProductImage,
+} from "@/lib/products";
 
 export type StorefrontCategory = {
   id: string;
@@ -17,51 +24,12 @@ export type StorefrontVariant = {
   name: string;
   sku: string | null;
   price: number | null;
+  oldPrice: number | null;
+  discountPercent: number;
   stockQuantity: number;
   image: string | null;
   optionValues: Record<string, string>;
   sortOrder: number;
-};
-
-type CategoryRow = {
-  id: string;
-  name: string;
-  slug: string;
-  description: string | null;
-  sort_order: number;
-};
-
-type ProductRow = {
-  id: string;
-  category_id: string | null;
-  name: string;
-  slug: string;
-  sku: string | null;
-  short_description: string | null;
-  description: string | null;
-  price_paisa: number;
-  compare_at_price_paisa: number | null;
-  sale_price_paisa: number | null;
-  sale_starts_at: string | null;
-  sale_ends_at: string | null;
-  stock_quantity: number;
-  weight_grams: number | null;
-  product_type: "physical" | "digital";
-  image_url: string | null;
-  is_featured: boolean;
-  created_at: string;
-};
-
-type VariantRow = {
-  id: string;
-  product_id: string;
-  variant_name: string;
-  sku: string | null;
-  price_paisa: number | null;
-  stock_quantity: number;
-  image_url: string | null;
-  option_values: unknown;
-  sort_order: number;
 };
 
 export type StorefrontCatalogue = {
@@ -71,196 +39,463 @@ export type StorefrontCatalogue = {
   error: string | null;
 };
 
-function mapProduct(row: ProductRow, categoryName: string): Product {
-  const now = Date.now();
-  const saleIsActive =
-    row.sale_price_paisa !== null &&
-    (row.sale_starts_at === null ||
-      new Date(row.sale_starts_at).getTime() <= now) &&
-    (row.sale_ends_at === null || new Date(row.sale_ends_at).getTime() > now);
+type DatabaseRow = Record<string, unknown>;
 
-  const currentPrice = saleIsActive
-    ? Number(row.sale_price_paisa)
-    : Number(row.price_paisa);
+type ProductRow = DatabaseRow & {
+  id: string;
+  name: string;
+  slug: string;
+  price_paisa: number;
+};
 
-  const oldPrice = saleIsActive
-    ? Number(row.price_paisa)
-    : row.compare_at_price_paisa === null
-      ? null
-      : Number(row.compare_at_price_paisa);
+type CategoryRow = DatabaseRow & {
+  id: string;
+  name: string;
+  slug: string;
+};
 
+type VariantRow = DatabaseRow & {
+  id: string;
+  product_id: string;
+  variant_name: string;
+  stock_quantity: number;
+  sort_order: number;
+};
+
+function numberValue(value: unknown, fallback = 0): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function nullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function stringValue(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function nullableString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
+function booleanValue(value: unknown): boolean {
+  return value === true;
+}
+
+function isPublished(row: ProductRow, now: number): boolean {
+  if (row.is_published !== true) return false;
+
+  const publishAt = nullableString(row.publish_at);
+
+  if (!publishAt) return true;
+
+  const timestamp = new Date(publishAt).getTime();
+
+  return Number.isFinite(timestamp) && timestamp <= now;
+}
+
+function mapCategory(row: CategoryRow): StorefrontCategory {
   return {
     id: row.id,
     name: row.name,
-    category: categoryName,
-    price: currentPrice / 100,
-    oldPrice: oldPrice === null ? null : oldPrice / 100,
-    badge: saleIsActive ? "SPECIAL PRICE" : row.is_featured ? "FEATURED" : null,
-    availability: row.stock_quantity > 0 ? "Available" : "Sold out",
-    image: row.image_url ?? "",
     slug: row.slug,
-    date: new Date(row.created_at).getTime(),
-    description:
-      row.description ||
-      row.short_description ||
-      "Discover this considered AURELIS selection.",
-    details: [],
+    description: stringValue(row.description),
+    sortOrder: numberValue(row.sort_order),
+  };
+}
+
+function mapImage(row: DatabaseRow): ProductImage {
+  return {
+    id: stringValue(row.id),
+    url: stringValue(row.image_url),
+    alt: stringValue(row.alt_text),
+    isPrimary: booleanValue(row.is_primary),
+    sortOrder: numberValue(row.sort_order),
+  };
+}
+
+function mapAttribute(row: DatabaseRow): ProductAttribute {
+  return {
+    id: stringValue(row.id),
+    name: stringValue(
+      row.name,
+      stringValue(row.attribute_name, stringValue(row.key)),
+    ),
+    value: stringValue(
+      row.value,
+      stringValue(row.attribute_value, stringValue(row.attribute_value_text)),
+    ),
+    sortOrder: numberValue(row.sort_order),
   };
 }
 
 function mapVariant(row: VariantRow): StorefrontVariant {
-  const rawOptions = row.option_values;
+  const sellingPricePaisa = nullableNumber(row.price_paisa);
+  const originalPricePaisa = nullableNumber(row.compare_at_price_paisa);
+
+  const hasOriginalPrice =
+    originalPricePaisa !== null &&
+    sellingPricePaisa !== null &&
+    originalPricePaisa > sellingPricePaisa;
 
   const optionValues =
-    rawOptions && typeof rawOptions === "object" && !Array.isArray(rawOptions)
-      ? Object.fromEntries(
-          Object.entries(rawOptions).map(([key, value]) => [
-            key,
-            String(value),
-          ]),
-        )
+    row.option_values &&
+    typeof row.option_values === "object" &&
+    !Array.isArray(row.option_values)
+      ? (row.option_values as Record<string, string>)
       : {};
 
   return {
     id: row.id,
     productId: row.product_id,
     name: row.variant_name,
-    sku: row.sku,
-    price: row.price_paisa === null ? null : Number(row.price_paisa) / 100,
-    stockQuantity: row.stock_quantity,
-    image: row.image_url,
+    sku: nullableString(row.sku),
+
+    price: sellingPricePaisa === null ? null : fromPaisa(sellingPricePaisa),
+
+    oldPrice: hasOriginalPrice ? fromPaisa(originalPricePaisa) : null,
+
+    discountPercent: hasOriginalPrice
+      ? calculateDiscountPercent(originalPricePaisa, sellingPricePaisa)
+      : 0,
+
+    stockQuantity: numberValue(row.stock_quantity),
+    image: nullableString(row.image_url),
     optionValues,
-    sortOrder: row.sort_order,
+    sortOrder: numberValue(row.sort_order),
+  };
+}
+
+function mapProduct(
+  row: ProductRow,
+  categoryName: string,
+  images: ProductImage[],
+  attributes: ProductAttribute[],
+  productVariants: StorefrontVariant[],
+  now: number,
+): Product {
+  const basePricePaisa = numberValue(row.price_paisa);
+  const compareAtPricePaisa = nullableNumber(row.compare_at_price_paisa);
+
+  const originalPricePaisa =
+    compareAtPricePaisa !== null && compareAtPricePaisa > basePricePaisa
+      ? compareAtPricePaisa
+      : basePricePaisa;
+
+  const scheduledSalePricePaisa = nullableNumber(row.sale_price_paisa);
+
+  const effectivePricePaisa = getEffectivePricePaisa({
+    regularPricePaisa: basePricePaisa,
+    scheduledSalePricePaisa,
+    saleStartsAt: nullableString(row.sale_starts_at),
+    saleEndsAt: nullableString(row.sale_ends_at),
+    now,
+  });
+
+  const discountPercent = calculateDiscountPercent(
+    originalPricePaisa,
+    effectivePricePaisa,
+  );
+
+  const sortedImages = [...images].sort((a, b) => {
+    if (a.isPrimary !== b.isPrimary) {
+      return a.isPrimary ? -1 : 1;
+    }
+
+    return a.sortOrder - b.sortOrder;
+  });
+
+  const primaryImage =
+    sortedImages.find((image) => image.isPrimary) ?? sortedImages[0];
+
+  const fallbackImage = stringValue(row.image_url);
+
+  const stockQuantity = numberValue(row.stock_quantity);
+  const allowBackorder = booleanValue(row.allow_backorder);
+
+  const hasVariants = productVariants.length > 0;
+
+  const allVariantsOutOfStock =
+    hasVariants &&
+    productVariants.every((variant) => variant.stockQuantity <= 0);
+
+  const available = hasVariants
+    ? !allVariantsOutOfStock || allowBackorder
+    : stockQuantity > 0 || allowBackorder;
+
+  const isFeatured = booleanValue(row.is_featured);
+  const isNewArrival = booleanValue(row.is_new_arrival);
+  const isBestseller = booleanValue(row.is_bestseller);
+
+  let badge: string | null = null;
+
+  if (discountPercent > 0) {
+    badge = `${discountPercent}% OFF`;
+  } else if (isFeatured) {
+    badge = "FEATURED";
+  } else if (isNewArrival) {
+    badge = "NEW ARRIVAL";
+  } else if (isBestseller) {
+    badge = "BESTSELLER";
+  }
+
+  const sortedAttributes = [...attributes].sort(
+    (a, b) => a.sortOrder - b.sortOrder,
+  );
+
+  const details = sortedAttributes
+    .filter((attribute) => attribute.name && attribute.value)
+    .map((attribute) => `${attribute.name}: ${attribute.value}`);
+
+  const createdAt = new Date(stringValue(row.created_at)).getTime();
+
+  return {
+    id: row.id,
+    name: row.name,
+    category: categoryName,
+
+    price: fromPaisa(effectivePricePaisa),
+
+    oldPrice: discountPercent > 0 ? fromPaisa(originalPricePaisa) : null,
+
+    discountPercent,
+    badge,
+
+    availability: available
+      ? stockQuantity <= 0 && allowBackorder && !hasVariants
+        ? "AVAILABLE ON BACKORDER"
+        : "IN STOCK"
+      : "SOLD OUT",
+
+    image: primaryImage?.url || fallbackImage,
+    slug: row.slug,
+    date: Number.isFinite(createdAt) ? createdAt : 0,
+    description: stringValue(row.description),
+    details,
+
+    brand: nullableString(row.brand),
+    sku: nullableString(row.sku),
+    shortDescription: nullableString(row.short_description),
+
+    images: sortedImages,
+    attributes: sortedAttributes,
+
+    tags: Array.isArray(row.tags)
+      ? row.tags.filter((tag): tag is string => typeof tag === "string")
+      : [],
+
+    isFeatured,
+    isNewArrival,
+    isBestseller,
+
+    allowBackorder,
+    stockQuantity,
+    lowStockThreshold: numberValue(row.low_stock_threshold),
+
+    productType: row.product_type === "digital" ? "digital" : "physical",
+
+    weightGrams: nullableNumber(row.weight_grams),
+
+    dimensions: {
+      length: nullableNumber(row.dimension_length_cm),
+      width: nullableNumber(row.dimension_width_cm),
+      height: nullableNumber(row.dimension_height_cm),
+    },
+
+    shippingClass: nullableString(row.shipping_class),
+    isFragile: booleanValue(row.is_fragile),
+
+    seoTitle: nullableString(row.seo_title),
+    seoDescription: nullableString(row.seo_description),
   };
 }
 
 export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
-  const supabase = await createClient();
+  try {
+    await connection();
 
-  const [categoryResult, productResult, variantResult] = await Promise.all([
-    supabase
-      .from("categories")
-      .select("id, name, slug, description, sort_order")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true }),
+    const supabase = await createClient();
+    const now = Date.now();
 
-    supabase
-      .from("products")
-      .select(
-        "id, category_id, name, slug, sku, short_description, description, price_paisa, compare_at_price_paisa, sale_price_paisa, sale_starts_at, sale_ends_at, stock_quantity, weight_grams, product_type, image_url, is_featured, created_at",
-      )
-      .eq("is_published", true)
-      .order("created_at", { ascending: false }),
+    const [
+      categoriesResult,
+      productsResult,
+      imagesResult,
+      attributesResult,
+      variantsResult,
+    ] = await Promise.all([
+      supabase
+        .from("categories")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true }),
 
-    supabase
-      .from("product_variants")
-      .select(
-        "id, product_id, variant_name, sku, price_paisa, stock_quantity, image_url, option_values, sort_order",
-      )
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true }),
-  ]);
+      supabase
+        .from("products")
+        .select("*")
+        .eq("is_published", true)
+        .order("created_at", { ascending: false }),
 
-  if (categoryResult.error) {
-    console.error(
-      "AURELIS category query failed:",
-      categoryResult.error.message,
+      supabase
+        .from("product_images")
+        .select("*")
+        .order("sort_order", { ascending: true }),
+
+      supabase
+        .from("product_attributes")
+        .select("*")
+        .order("sort_order", { ascending: true }),
+
+      supabase
+        .from("product_variants")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true }),
+    ]);
+
+    const queryError =
+      categoriesResult.error ??
+      productsResult.error ??
+      imagesResult.error ??
+      attributesResult.error ??
+      variantsResult.error;
+
+    if (queryError) {
+      console.error("Storefront catalogue query error:", queryError);
+
+      return {
+        categories: [],
+        products: [],
+        variants: [],
+        error: "Unable to load the product catalogue.",
+      };
+    }
+
+    const categories = ((categoriesResult.data ?? []) as CategoryRow[]).map(
+      mapCategory,
     );
+
+    const categoryNames = new Map(
+      categories.map((category) => [category.id, category.name]),
+    );
+
+    const imagesByProduct = new Map<string, ProductImage[]>();
+
+    for (const row of (imagesResult.data ?? []) as DatabaseRow[]) {
+      const productId = stringValue(row.product_id);
+      if (!productId) continue;
+
+      const image = mapImage(row);
+      if (!image.url) continue;
+
+      const current = imagesByProduct.get(productId) ?? [];
+      current.push(image);
+      imagesByProduct.set(productId, current);
+    }
+
+    const attributesByProduct = new Map<string, ProductAttribute[]>();
+
+    for (const row of (attributesResult.data ?? []) as DatabaseRow[]) {
+      const productId = stringValue(row.product_id);
+      if (!productId) continue;
+
+      const attribute = mapAttribute(row);
+
+      if (!attribute.name || !attribute.value) continue;
+
+      const current = attributesByProduct.get(productId) ?? [];
+
+      current.push(attribute);
+      attributesByProduct.set(productId, current);
+    }
+
+    const variantsByProduct = new Map<string, StorefrontVariant[]>();
+
+    const allVariants = ((variantsResult.data ?? []) as VariantRow[]).map(
+      mapVariant,
+    );
+
+    for (const variant of allVariants) {
+      const current = variantsByProduct.get(variant.productId) ?? [];
+
+      current.push(variant);
+      variantsByProduct.set(variant.productId, current);
+    }
+
+    const products = ((productsResult.data ?? []) as ProductRow[])
+      .filter((row) => isPublished(row, now))
+      .map((row) => {
+        return mapProduct(
+          row,
+          categoryNames.get(stringValue(row.category_id)) ?? "Uncategorised",
+          imagesByProduct.get(row.id) ?? [],
+          attributesByProduct.get(row.id) ?? [],
+          variantsByProduct.get(row.id) ?? [],
+          now,
+        );
+      });
+
+    return {
+      categories,
+      products,
+      variants: allVariants,
+      error: null,
+    };
+  } catch (error) {
+    console.error("Storefront catalogue error:", error);
+
     return {
       categories: [],
       products: [],
       variants: [],
-      error: "We couldn't load the collection categories.",
+      error: "Unable to load the product catalogue.",
     };
   }
+}
 
-  if (productResult.error) {
-    console.error("AURELIS product query failed:", productResult.error.message);
+export async function getStorefrontProductBySlug(slug: string) {
+  const catalogue = await getStorefrontCatalogue();
+
+  if (catalogue.error) {
     return {
-      categories: [],
-      products: [],
+      product: null,
       variants: [],
-      error: "We couldn't load the product collection.",
+      relatedProducts: [],
+      error: catalogue.error,
     };
   }
 
-  if (variantResult.error) {
-    console.error("AURELIS variant query failed:", variantResult.error.message);
+  const product = catalogue.products.find((item) => item.slug === slug) ?? null;
+
+  if (!product) {
     return {
-      categories: [],
-      products: [],
+      product: null,
       variants: [],
-      error: "We couldn't load product options.",
+      relatedProducts: [],
+      error: null,
     };
   }
 
-  const categoryRows = (categoryResult.data ?? []) as CategoryRow[];
-  const productRows = (productResult.data ?? []) as ProductRow[];
-  const variantRows = (variantResult.data ?? []) as VariantRow[];
+  const variants = catalogue.variants
+    .filter((variant) => variant.productId === product.id)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
 
-  const categoryMap = new Map(
-    categoryRows.map((category) => [category.id, category.name]),
-  );
-
-  const categories: StorefrontCategory[] = categoryRows.map((category) => ({
-    id: category.id,
-    name: category.name,
-    slug: category.slug,
-    description: category.description ?? "",
-    sortOrder: category.sort_order,
-  }));
-
-  const products = productRows.map((product) =>
-    mapProduct(
-      product,
-      product.category_id
-        ? (categoryMap.get(product.category_id) ?? "Uncategorised")
-        : "Uncategorised",
-    ),
-  );
-
-  const variants = variantRows
-    .filter((variant) =>
-      productRows.some((product) => product.id === variant.product_id),
+  const relatedProducts = catalogue.products
+    .filter(
+      (item) => item.id !== product.id && item.category === product.category,
     )
-    .map(mapVariant);
+    .slice(0, 4);
 
   return {
-    categories,
-    products,
+    product,
     variants,
+    relatedProducts,
     error: null,
   };
-}
-
-export async function getStorefrontProductBySlug(
-  slug: string,
-): Promise<Product | null> {
-  const catalogue = await getStorefrontCatalogue();
-
-  if (catalogue.error) {
-    throw new Error(catalogue.error);
-  }
-
-  return catalogue.products.find((product) => product.slug === slug) ?? null;
-}
-
-export async function getRelatedStorefrontProducts(
-  product: Product,
-  limit = 3,
-): Promise<Product[]> {
-  const catalogue = await getStorefrontCatalogue();
-
-  if (catalogue.error) {
-    return [];
-  }
-
-  return catalogue.products
-    .filter((item) => item.id !== product.id)
-    .sort((a, b) => {
-      const aSameCategory = a.category === product.category ? 1 : 0;
-      const bSameCategory = b.category === product.category ? 1 : 0;
-      return bSameCategory - aSameCategory;
-    })
-    .slice(0, limit);
 }

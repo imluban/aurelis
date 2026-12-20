@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Trash2, WandSparkles } from "lucide-react";
+import { Plus, Trash2, X, Check, Layers3 } from "lucide-react";
 
 export type VariantOptionGroup = {
   id: string;
@@ -10,7 +10,7 @@ export type VariantOptionGroup = {
 };
 
 export type ProductVariantDraft = {
-  id: string;
+  id?: string;
   variant_name: string;
   option_values: Record<string, string>;
   sku: string;
@@ -22,29 +22,38 @@ export type ProductVariantDraft = {
   sort_order: number;
 };
 
-type ProductVariantsEditorProps = {
+type Props = {
   groups: VariantOptionGroup[];
   variants: ProductVariantDraft[];
   onGroupsChange: (groups: VariantOptionGroup[]) => void;
   onVariantsChange: (variants: ProductVariantDraft[]) => void;
-  baseSku?: string;
+  baseSku: string;
 };
 
-function buildCombinations(
+const inputClass =
+  "w-full min-w-0 rounded-lg border border-[#470d20]/15 bg-[#f8f4ed] px-3 py-2.5 text-xs text-[#350817] outline-none transition-colors placeholder:text-[#806d66] focus:border-[#470d20] focus:ring-2 focus:ring-[#470d20]/10";
+
+const labelClass =
+  "mb-2 block font-mono text-[9px] tracking-wider text-[#470d20]";
+
+function makeId() {
+  return crypto.randomUUID();
+}
+
+function createCombinations(
   groups: VariantOptionGroup[],
 ): Record<string, string>[] {
-  const usableGroups = groups
+  const validGroups = groups
     .map((group) => ({
+      ...group,
       name: group.name.trim(),
-      values: [
-        ...new Set(group.values.map((value) => value.trim()).filter(Boolean)),
-      ],
+      values: group.values.map((value) => value.trim()).filter(Boolean),
     }))
     .filter((group) => group.name && group.values.length > 0);
 
-  if (usableGroups.length === 0) return [];
+  if (validGroups.length === 0) return [];
 
-  return usableGroups.reduce<Record<string, string>[]>(
+  return validGroups.reduce<Record<string, string>[]>(
     (combinations, group) =>
       combinations.flatMap((combination) =>
         group.values.map((value) => ({
@@ -56,94 +65,189 @@ function buildCombinations(
   );
 }
 
-// Sort option keys so the same combination always produces the same key,
-// regardless of the order in which JSON keys were returned by the database.
-function getCombinationKey(optionValues: Record<string, string>) {
-  return JSON.stringify(
-    Object.fromEntries(
-      Object.entries(optionValues).sort(([a], [b]) => a.localeCompare(b)),
-    ),
-  );
+function combinationKey(values: Record<string, string>) {
+  return Object.entries(values)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => `${key}:${value}`)
+    .join("|");
 }
 
-const inputClass =
-  "w-full rounded-lg border border-[#e4d9cf] bg-[#fffdfa] px-3 py-2.5 text-sm text-[#3b1020] placeholder:text-[#a7958b] outline-none transition focus:border-[#b58a62] focus:ring-2 focus:ring-[#b58a62]/10";
+function makeVariantName(values: Record<string, string>) {
+  return Object.values(values).join(" / ");
+}
+
+function calculateDiscountedPrice(original: string, discount: string) {
+  const originalValue = Number(original);
+  const discountValue = Number(discount);
+
+  if (
+    !original.trim() ||
+    !Number.isFinite(originalValue) ||
+    originalValue <= 0
+  ) {
+    return null;
+  }
+
+  if (
+    !discount.trim() ||
+    !Number.isFinite(discountValue) ||
+    discountValue < 0 ||
+    discountValue > 99.99
+  ) {
+    return originalValue;
+  }
+
+  return Math.round(originalValue * (1 - discountValue / 100) * 100) / 100;
+}
+
+function getDiscountPercent(original: string, selling: string) {
+  const originalValue = Number(original);
+  const sellingValue = Number(selling);
+
+  if (
+    !Number.isFinite(originalValue) ||
+    !Number.isFinite(sellingValue) ||
+    originalValue <= 0 ||
+    sellingValue < 0 ||
+    sellingValue >= originalValue
+  ) {
+    return 0;
+  }
+
+  return Math.round(((originalValue - sellingValue) / originalValue) * 100);
+}
+
+function formatBDT(value: number) {
+  return `৳${value.toLocaleString("en-BD", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
 export default function ProductVariantsEditor({
   groups,
   variants,
   onGroupsChange,
   onVariantsChange,
-  baseSku = "",
-}: ProductVariantsEditorProps) {
-  const [groupName, setGroupName] = useState("");
-  const [groupValues, setGroupValues] = useState("");
+  baseSku,
+}: Props) {
+  const [newGroupName, setNewGroupName] = useState("");
+  const [newValues, setNewValues] = useState<Record<string, string>>({});
 
-  const combinations = useMemo(() => buildCombinations(groups), [groups]);
+  const combinations = useMemo(() => createCombinations(groups), [groups]);
 
-  function generateVariants() {
-    if (groups.length === 0) {
-      alert("Add at least one option group first.");
+  const activeCount = variants.filter((variant) => variant.is_active).length;
+
+  function addGroup() {
+    const name = newGroupName.trim();
+
+    if (!name) return;
+
+    if (
+      groups.some(
+        (group) => group.name.trim().toLowerCase() === name.toLowerCase(),
+      )
+    ) {
       return;
     }
 
-    const normalizedGroups = groups.map((group) => ({
-      ...group,
-      name: group.name.trim(),
-      values: [
-        ...new Set(group.values.map((value) => value.trim()).filter(Boolean)),
-      ],
-    }));
+    onGroupsChange([
+      ...groups,
+      {
+        id: makeId(),
+        name,
+        values: [],
+      },
+    ]);
 
-    const invalidGroup = normalizedGroups.find(
-      (group) => !group.name || group.values.length === 0,
+    setNewGroupName("");
+  }
+
+  function removeGroup(groupId: string) {
+    onGroupsChange(groups.filter((group) => group.id !== groupId));
+  }
+
+  function updateGroupName(groupId: string, name: string) {
+    onGroupsChange(
+      groups.map((group) =>
+        group.id === groupId ? { ...group, name } : group,
+      ),
+    );
+  }
+
+  function addGroupValue(groupId: string) {
+    const value = (newValues[groupId] ?? "").trim();
+
+    if (!value) return;
+
+    onGroupsChange(
+      groups.map((group) => {
+        if (group.id !== groupId) return group;
+
+        if (
+          group.values.some(
+            (existing) => existing.toLowerCase() === value.toLowerCase(),
+          )
+        ) {
+          return group;
+        }
+
+        return {
+          ...group,
+          values: [...group.values, value],
+        };
+      }),
     );
 
-    if (invalidGroup) {
-      alert("Every option group must have a name and at least one value.");
-      return;
-    }
+    setNewValues((current) => ({
+      ...current,
+      [groupId]: "",
+    }));
+  }
 
-    const duplicateNames = normalizedGroups
-      .map((group) => group.name.toLowerCase())
-      .filter((name, index, all) => all.indexOf(name) !== index);
+  function removeGroupValue(groupId: string, value: string) {
+    onGroupsChange(
+      groups.map((group) =>
+        group.id === groupId
+          ? {
+              ...group,
+              values: group.values.filter((item) => item !== value),
+            }
+          : group,
+      ),
+    );
+  }
 
-    if (duplicateNames.length > 0) {
-      alert("Option group names must be unique. Use Size and Color.");
-      return;
-    }
+  function generateVariants() {
+    if (combinations.length === 0) return;
 
-    const nextCombinations = buildCombinations(normalizedGroups);
-
-    if (nextCombinations.length === 0) {
-      alert("Add at least one value to your option groups.");
-      return;
-    }
-
-    const existingVariants = new Map(
+    const existing = new Map(
       variants.map((variant) => [
-        getCombinationKey(variant.option_values ?? {}),
+        combinationKey(variant.option_values),
         variant,
       ]),
     );
 
-    const nextVariants = nextCombinations.map((optionValues, index) => {
-      const existing = existingVariants.get(getCombinationKey(optionValues));
+    const generated = combinations.map((optionValues, index) => {
+      const key = combinationKey(optionValues);
+      const previous = existing.get(key);
 
-      if (existing) {
+      if (previous) {
         return {
-          ...existing,
-          variant_name: Object.values(optionValues).join(" / "),
+          ...previous,
+          variant_name: makeVariantName(optionValues),
           option_values: optionValues,
           sort_order: index,
         };
       }
 
+      const sequence = String(index + 1).padStart(3, "0");
+
       return {
-        id: crypto.randomUUID(),
-        variant_name: Object.values(optionValues).join(" / "),
+        id: makeId(),
+        variant_name: makeVariantName(optionValues),
         option_values: optionValues,
-        sku: baseSku ? `${baseSku}-${String(index + 1).padStart(3, "0")}` : "",
+        sku: baseSku.trim() ? `${baseSku.trim()}-${sequence}` : "",
         price: "",
         compareAtPrice: "",
         stock_quantity: "0",
@@ -153,351 +257,464 @@ export default function ProductVariantsEditor({
       };
     });
 
-    onVariantsChange(nextVariants);
+    onVariantsChange(generated);
   }
 
-  function addOptionGroup() {
-    const name = groupName.trim();
-    const values = [
-      ...new Set(
-        groupValues
-          .split(",")
-          .map((value) => value.trim())
-          .filter(Boolean),
-      ),
-    ];
-
-    if (!name || values.length === 0) {
-      alert("Enter an option name and at least one value.");
-      return;
-    }
-
-    if (
-      groups.some(
-        (group) => group.name.trim().toLowerCase() === name.toLowerCase(),
-      )
-    ) {
-      alert(`"${name}" already exists. Use a different option name.`);
-      return;
-    }
-
-    onGroupsChange([
-      ...groups,
-      {
-        id: crypto.randomUUID(),
-        name,
-        values,
-      },
-    ]);
-
-    setGroupName("");
-    setGroupValues("");
-  }
-
-  function updateGroupValues(id: string, value: string) {
-    const values = [
-      ...new Set(
-        value
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean),
-      ),
-    ];
-
-    onGroupsChange(
-      groups.map((group) => (group.id === id ? { ...group, values } : group)),
-    );
-  }
-
-  function removeGroup(id: string) {
-    const group = groups.find((item) => item.id === id);
-    if (!group) return;
-
-    const updatedGroups = groups.filter((item) => item.id !== id);
-
-    const updatedVariants = variants.map((variant) => {
-      const optionValues = { ...variant.option_values };
-      delete optionValues[group.name];
-
-      return {
-        ...variant,
-        option_values: optionValues,
-        variant_name: Object.values(optionValues).join(" / "),
-      };
-    });
-
-    onGroupsChange(updatedGroups);
-    onVariantsChange(updatedVariants);
-  }
-
-  function updateVariant(id: string, updates: Partial<ProductVariantDraft>) {
+  function updateVariant(
+    index: number,
+    field: keyof ProductVariantDraft,
+    value: string | boolean,
+  ) {
     onVariantsChange(
-      variants.map((variant) =>
-        variant.id === id ? { ...variant, ...updates } : variant,
+      variants.map((variant, variantIndex) =>
+        variantIndex === index ? { ...variant, [field]: value } : variant,
       ),
     );
   }
 
-  function removeVariant(id: string) {
-    onVariantsChange(variants.filter((variant) => variant.id !== id));
+  function removeVariant(index: number) {
+    onVariantsChange(variants.filter((_, itemIndex) => itemIndex !== index));
   }
 
-  const totalStock = variants.reduce(
-    (total, variant) =>
-      total +
-      (variant.is_active
-        ? Math.max(0, Number(variant.stock_quantity) || 0)
-        : 0),
-    0,
-  );
+  function updateVariantDiscount(index: number, discount: string) {
+    onVariantsChange(
+      variants.map((variant, variantIndex) => {
+        if (variantIndex !== index) return variant;
+
+        const original = Number(variant.compareAtPrice);
+        const percent = Number(discount);
+
+        if (
+          !variant.compareAtPrice.trim() ||
+          !Number.isFinite(original) ||
+          original <= 0 ||
+          !discount.trim() ||
+          !Number.isFinite(percent) ||
+          percent < 0 ||
+          percent > 99.99
+        ) {
+          return {
+            ...variant,
+            price: "",
+          };
+        }
+
+        const selling = Math.round(original * (1 - percent / 100) * 100) / 100;
+
+        return {
+          ...variant,
+          price: selling.toFixed(2),
+        };
+      }),
+    );
+  }
 
   return (
-    <div className="space-y-6 text-[#3b1020]">
-      <div className="rounded-xl border border-[#e8ded5] bg-[#fffdfa] p-5 sm:p-6">
-        <div className="mb-5">
-          <h3 className="text-base font-semibold text-[#3b1020]">
-            Product Options
-          </h3>
-          <p className="mt-1 text-sm text-[#8b7168]">
-            Add options such as Size, Color, Material, or Storage.
-          </p>
-        </div>
+    <div>
+      <div className="mb-7">
+        <p className="font-mono text-[9px] tracking-[0.2em] text-[#9b806b]">
+          05 / PRODUCT VARIANTS
+        </p>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <input
-            value={groupName}
-            onChange={(event) => setGroupName(event.target.value)}
-            placeholder="Option name (e.g. Size)"
-            className={inputClass}
-          />
+        <h2 className="mt-2 font-serif text-3xl text-[#350817]">
+          Options & variations
+        </h2>
 
-          <input
-            value={groupValues}
-            onChange={(event) => setGroupValues(event.target.value)}
-            placeholder="Values (e.g. S, M, L, XL)"
-            className={inputClass}
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={addOptionGroup}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#c49a68]/40 bg-[#c49a68]/10 px-4 py-2.5 text-sm font-medium text-[#76512f] transition hover:bg-[#c49a68]/20"
-        >
-          <Plus size={16} />
-          Add Option
-        </button>
-
-        {groups.length > 0 && (
-          <div className="mt-6 space-y-3">
-            {groups.map((group) => (
-              <div
-                key={group.id}
-                className="rounded-lg border border-[#e9dfd6] bg-[#f8f3ed] p-4"
-              >
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-[#451326]">
-                    {group.name}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => removeGroup(group.id)}
-                    className="text-[#a28b7d] transition hover:text-red-700"
-                    aria-label={`Remove ${group.name}`}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-
-                <input
-                  value={group.values.join(", ")}
-                  onChange={(event) =>
-                    updateGroupValues(group.id, event.target.value)
-                  }
-                  placeholder="Comma-separated values"
-                  className={inputClass}
-                />
-              </div>
-            ))}
-          </div>
-        )}
+        <p className="mt-2 text-xs leading-5 text-[#350817]/50">
+          Create options such as size and colour. Each generated combination
+          keeps its own SKU, pricing and stock quantity.
+        </p>
       </div>
 
-      <div className="rounded-xl border border-[#e8ded5] bg-[#fffdfa] p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h3 className="text-base font-semibold text-[#3b1020]">
-              Generated Variants
-            </h3>
-            <p className="mt-1 text-sm text-[#8b7168]">
-              Generate every possible combination of your options.
-            </p>
+      <div className="space-y-5">
+        <div className="border border-[#470d20]/10 bg-[#f8f4ed] p-5">
+          <div className="mb-4 flex items-center gap-2">
+            <Layers3 size={16} className="text-[#470d20]" />
+
+            <h3 className="font-serif text-xl text-[#350817]">Option groups</h3>
           </div>
 
-          <button
-            type="button"
-            onClick={generateVariants}
-            disabled={groups.length === 0}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#451326] px-4 py-2.5 text-sm font-semibold text-[#f8f3ed] transition hover:bg-[#5b1932] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <WandSparkles size={16} />
-            Generate Variants
-          </button>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <input
+              value={newGroupName}
+              onChange={(event) => setNewGroupName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  addGroup();
+                }
+              }}
+              placeholder="e.g. Size, Colour, Material"
+              className={inputClass}
+            />
+
+            <button
+              type="button"
+              onClick={addGroup}
+              disabled={!newGroupName.trim()}
+              className="inline-flex shrink-0 items-center justify-center gap-2 bg-[#470d20] px-5 py-3 font-mono text-[9px] tracking-wider text-[#f1e8d8] transition-colors hover:bg-[#64152f] disabled:opacity-40"
+            >
+              <Plus size={14} />
+              ADD OPTION
+            </button>
+          </div>
+
+          {groups.length > 0 && (
+            <div className="mt-5 space-y-4">
+              {groups.map((group) => (
+                <div
+                  key={group.id}
+                  className="border border-[#470d20]/10 bg-white p-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <input
+                      value={group.name}
+                      onChange={(event) =>
+                        updateGroupName(group.id, event.target.value)
+                      }
+                      className={`${inputClass} font-medium`}
+                      aria-label="Option group name"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => removeGroup(group.id)}
+                      aria-label={`Remove ${group.name} option`}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center text-[#806c59] transition-colors hover:bg-red-50 hover:text-red-700"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {group.values.map((value) => (
+                      <span
+                        key={value}
+                        className="inline-flex items-center gap-2 border border-[#470d20]/15 bg-[#f8f4ed] px-3 py-2 text-xs text-[#350817]"
+                      >
+                        {value}
+
+                        <button
+                          type="button"
+                          onClick={() => removeGroupValue(group.id, value)}
+                          aria-label={`Remove ${value}`}
+                          className="text-[#806c59] hover:text-red-700"
+                        >
+                          <X size={12} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="mt-3 flex gap-2">
+                    <input
+                      value={newValues[group.id] ?? ""}
+                      onChange={(event) =>
+                        setNewValues((current) => ({
+                          ...current,
+                          [group.id]: event.target.value,
+                        }))
+                      }
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          addGroupValue(group.id);
+                        }
+                      }}
+                      placeholder={`Add ${group.name.toLowerCase()} value`}
+                      className={inputClass}
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => addGroupValue(group.id)}
+                      disabled={!(newValues[group.id] ?? "").trim()}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#470d20]/20 text-[#470d20] transition-colors hover:bg-[#470d20] hover:text-[#f1e8d8] disabled:opacity-40"
+                      aria-label="Add option value"
+                    >
+                      <Plus size={15} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {groups.length > 0 && (
-          <p className="mt-3 text-xs text-[#8b7168]">
-            {combinations.length} possible combination
-            {combinations.length === 1 ? "" : "s"} from your current options.
-          </p>
+          <div className="flex flex-col gap-3 border border-[#470d20]/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-medium text-[#350817]">
+                {combinations.length} possible combinations
+              </p>
+
+              <p className="mt-1 text-[11px] text-[#350817]/50">
+                Generate combinations from your option groups.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={generateVariants}
+              disabled={combinations.length === 0}
+              className="inline-flex items-center justify-center gap-2 bg-[#470d20] px-5 py-3 font-mono text-[9px] tracking-wider text-[#f1e8d8] transition-colors hover:bg-[#64152f] disabled:opacity-40"
+            >
+              <Layers3 size={14} />
+              GENERATE VARIANTS
+            </button>
+          </div>
         )}
 
         {variants.length > 0 && (
-          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-b border-[#eee5dc] pb-4 text-sm text-[#8b7168]">
-            <span>
-              Variants:{" "}
-              <strong className="font-semibold text-[#451326]">
-                {variants.length}
-              </strong>
-            </span>
+          <div>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-serif text-2xl text-[#350817]">
+                  Variant inventory
+                </h3>
 
-            <span>
-              Active stock:{" "}
-              <strong className="font-semibold text-[#451326]">
-                {totalStock}
-              </strong>
-            </span>
+                <p className="mt-1 text-[11px] text-[#350817]/50">
+                  {variants.length} variants · {activeCount} active
+                </p>
+              </div>
+
+              <span className="bg-[#470d20]/5 px-3 py-2 font-mono text-[9px] tracking-wider text-[#470d20]">
+                {variants.length} COMBINATIONS
+              </span>
+            </div>
+
+            <div className="space-y-5">
+              {variants.map((variant, index) => {
+                const discount = getDiscountPercent(
+                  variant.compareAtPrice,
+                  variant.price,
+                );
+
+                const calculatedPrice = calculateDiscountedPrice(
+                  variant.compareAtPrice,
+                  discount.toString(),
+                );
+
+                return (
+                  <div
+                    key={variant.id ?? `${variant.variant_name}-${index}`}
+                    className={`border bg-white p-4 sm:p-5 ${
+                      variant.is_active
+                        ? "border-[#470d20]/15"
+                        : "border-[#470d20]/5 opacity-60"
+                    }`}
+                  >
+                    <div className="mb-5 flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-mono text-[9px] tracking-wider text-[#9b806b]">
+                          VARIANT {String(index + 1).padStart(2, "0")}
+                        </p>
+
+                        <h4 className="mt-1 font-serif text-xl text-[#350817]">
+                          {variant.variant_name || "Unnamed variant"}
+                        </h4>
+
+                        <p className="mt-1 text-[10px] text-[#350817]/45">
+                          {Object.entries(variant.option_values)
+                            .map(([key, value]) => `${key}: ${value}`)
+                            .join(" · ")}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => removeVariant(index)}
+                        aria-label={`Remove ${variant.variant_name}`}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center text-[#806c59] transition-colors hover:bg-red-50 hover:text-red-700"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className={labelClass}>SKU / VARIANT CODE</label>
+
+                        <input
+                          value={variant.sku}
+                          onChange={(event) =>
+                            updateVariant(index, "sku", event.target.value)
+                          }
+                          placeholder="Auto-generated SKU"
+                          className={inputClass}
+                        />
+                      </div>
+
+                      <div>
+                        <label className={labelClass}>STOCK QUANTITY *</label>
+
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={variant.stock_quantity}
+                          onChange={(event) =>
+                            updateVariant(
+                              index,
+                              "stock_quantity",
+                              event.target.value,
+                            )
+                          }
+                          className={inputClass}
+                        />
+                      </div>
+
+                      <div>
+                        <label className={labelClass}>
+                          ORIGINAL PRICE (BDT)
+                        </label>
+
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          value={variant.compareAtPrice}
+                          onChange={(event) => {
+                            const original = event.target.value;
+
+                            onVariantsChange(
+                              variants.map((item, itemIndex) =>
+                                itemIndex === index
+                                  ? {
+                                      ...item,
+                                      compareAtPrice: original,
+                                      price: "",
+                                    }
+                                  : item,
+                              ),
+                            );
+                          }}
+                          placeholder="Leave blank to inherit product price"
+                          className={inputClass}
+                        />
+                      </div>
+
+                      <div>
+                        <label className={labelClass}>DISCOUNT (%)</label>
+
+                        <input
+                          type="number"
+                          min="0"
+                          max="99.99"
+                          step="0.01"
+                          value={
+                            variant.compareAtPrice &&
+                            variant.price &&
+                            discount > 0
+                              ? discount
+                              : ""
+                          }
+                          onChange={(event) =>
+                            updateVariantDiscount(index, event.target.value)
+                          }
+                          placeholder="0"
+                          disabled={!variant.compareAtPrice.trim()}
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-4 border border-[#470d20]/10 bg-[#f8f4ed] p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="font-mono text-[9px] tracking-wider text-[#806c59]">
+                            CALCULATED VARIANT PRICE
+                          </p>
+
+                          <p className="mt-1 font-serif text-2xl text-[#470d20]">
+                            {variant.price
+                              ? formatBDT(Number(variant.price))
+                              : "Inherits product price"}
+                          </p>
+                        </div>
+
+                        {variant.price &&
+                          Number(variant.compareAtPrice) >
+                            Number(variant.price) && (
+                            <div className="text-right">
+                              <p className="text-xs text-[#806c59] line-through">
+                                {formatBDT(Number(variant.compareAtPrice))}
+                              </p>
+
+                              <span className="mt-1 inline-block bg-[#470d20] px-2 py-1 font-mono text-[9px] text-[#f1e8d8]">
+                                {discount}% OFF
+                              </span>
+                            </div>
+                          )}
+                      </div>
+
+                      {variant.compareAtPrice &&
+                        calculatedPrice !== null &&
+                        discount === 0 && (
+                          <p className="mt-2 text-[10px] text-[#806c59]">
+                            Enter a discount percentage to calculate a variant
+                            price below its original price.
+                          </p>
+                        )}
+                    </div>
+
+                    <div className="mt-4">
+                      <label className={labelClass}>VARIANT IMAGE URL</label>
+
+                      <input
+                        value={variant.image_url}
+                        onChange={(event) =>
+                          updateVariant(index, "image_url", event.target.value)
+                        }
+                        placeholder="Optional image URL"
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <label className="mt-5 flex cursor-pointer items-center gap-3 border-t border-[#470d20]/10 pt-4">
+                      <input
+                        type="checkbox"
+                        checked={variant.is_active}
+                        onChange={(event) =>
+                          updateVariant(
+                            index,
+                            "is_active",
+                            event.target.checked,
+                          )
+                        }
+                        className="h-4 w-4 accent-[#470d20]"
+                      />
+
+                      <span className="text-xs text-[#350817]">
+                        Active and available for purchase
+                      </span>
+
+                      {variant.is_active && (
+                        <Check size={14} className="ml-auto text-[#470d20]" />
+                      )}
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 
-        {variants.length > 0 ? (
-          <div className="mt-5 space-y-3">
-            {variants.map((variant) => (
-              <div
-                key={variant.id}
-                className="rounded-lg border border-[#e9dfd6] bg-[#f8f3ed] p-4 sm:p-5"
-              >
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-[#451326]">
-                      {variant.variant_name}
-                    </p>
+        {groups.length === 0 && (
+          <div className="border border-dashed border-[#470d20]/20 bg-[#f8f4ed] px-5 py-8 text-center">
+            <Layers3
+              size={25}
+              strokeWidth={1.2}
+              className="mx-auto text-[#9b806b]"
+            />
 
-                    <p className="mt-1 text-xs text-[#927b70]">
-                      {Object.entries(variant.option_values)
-                        .map(([key, value]) => `${key}: ${value}`)
-                        .join(" · ")}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => removeVariant(variant.id)}
-                    className="text-[#a28b7d] transition hover:text-red-700"
-                    aria-label={`Remove ${variant.variant_name}`}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <label className="space-y-1.5">
-                    <span className="block text-xs font-medium text-[#826b60]">
-                      SKU
-                    </span>
-                    <input
-                      value={variant.sku}
-                      onChange={(event) =>
-                        updateVariant(variant.id, {
-                          sku: event.target.value,
-                        })
-                      }
-                      placeholder="Variant SKU"
-                      className={inputClass}
-                    />
-                  </label>
-
-                  <label className="space-y-1.5">
-                    <span className="block text-xs font-medium text-[#826b60]">
-                      Price (৳)
-                    </span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={variant.price}
-                      onChange={(event) =>
-                        updateVariant(variant.id, {
-                          price: event.target.value,
-                        })
-                      }
-                      placeholder="Base price"
-                      className={inputClass}
-                    />
-                  </label>
-
-                  <label className="space-y-1.5">
-                    <span className="block text-xs font-medium text-[#826b60]">
-                      Compare-at Price (৳)
-                    </span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={variant.compareAtPrice}
-                      onChange={(event) =>
-                        updateVariant(variant.id, {
-                          compareAtPrice: event.target.value,
-                        })
-                      }
-                      placeholder="Optional"
-                      className={inputClass}
-                    />
-                  </label>
-
-                  <label className="space-y-1.5">
-                    <span className="block text-xs font-medium text-[#826b60]">
-                      Stock Quantity
-                    </span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={variant.stock_quantity}
-                      onChange={(event) =>
-                        updateVariant(variant.id, {
-                          stock_quantity: event.target.value,
-                        })
-                      }
-                      className={inputClass}
-                    />
-                  </label>
-                </div>
-
-                <label className="mt-4 inline-flex cursor-pointer items-center gap-2 text-sm text-[#765f55]">
-                  <input
-                    type="checkbox"
-                    checked={variant.is_active}
-                    onChange={(event) =>
-                      updateVariant(variant.id, {
-                        is_active: event.target.checked,
-                      })
-                    }
-                    className="h-4 w-4 accent-[#64152c]"
-                  />
-                  Variant is active
-                </label>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-5 rounded-lg border border-dashed border-[#dfd2c7] bg-[#faf6f1] py-12 text-center">
-            <p className="text-sm font-medium text-[#765f55]">
-              No variants generated yet.
+            <p className="mt-3 font-serif text-xl text-[#350817]">
+              No variants yet
             </p>
-            <p className="mt-1 text-xs text-[#a18c81]">
-              Add Size and Color options, then click Generate Variants.
+
+            <p className="mt-1 text-xs text-[#350817]/50">
+              Add an option group above if this product comes in different
+              sizes, colours or other variations.
             </p>
           </div>
         )}

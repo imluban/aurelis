@@ -15,6 +15,8 @@ const ORDER_STATUSES = [
   "delivered",
 ] as const;
 
+type OrderStatus = (typeof ORDER_STATUSES)[number];
+
 async function authorizeAdmin() {
   const supabase = await createClient();
 
@@ -79,17 +81,17 @@ export async function GET(_request: Request, { params }: RouteContext) {
       .from("order_items")
       .select(
         `
-        id,
-        product_id,
-        product_name,
-        product_sku,
-        product_image_url,
-        variant_id,
-        variant_name,
-        quantity,
-        unit_price_paisa,
-        line_total_paisa
-      `,
+          id,
+          product_id,
+          product_name,
+          product_sku,
+          product_image_url,
+          variant_id,
+          variant_name,
+          quantity,
+          unit_price_paisa,
+          line_total_paisa
+        `,
       )
       .eq("order_id", id)
       .order("created_at", { ascending: true });
@@ -132,7 +134,16 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       );
     }
 
-    const body: unknown = await request.json();
+    let body: unknown;
+
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { success: false, message: "Invalid JSON request." },
+        { status: 400 },
+      );
+    }
 
     if (
       !body ||
@@ -175,12 +186,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       );
     }
 
-    let update: Record<string, string>;
-
     if (action === "status") {
       if (
         typeof value !== "string" ||
-        !ORDER_STATUSES.includes(value as (typeof ORDER_STATUSES)[number])
+        !ORDER_STATUSES.includes(value as OrderStatus)
       ) {
         return NextResponse.json(
           { success: false, message: "Invalid order status." },
@@ -188,14 +197,14 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         );
       }
 
-      const currentIndex = ORDER_STATUSES.indexOf(
-        existing.order_status as (typeof ORDER_STATUSES)[number],
-      );
-      const nextIndex = ORDER_STATUSES.indexOf(
-        value as (typeof ORDER_STATUSES)[number],
-      );
+      const currentStatus = existing.order_status as OrderStatus;
+      const nextStatus = value as OrderStatus;
 
-      if (currentIndex === -1 || nextIndex < currentIndex) {
+      if (
+        !ORDER_STATUSES.includes(currentStatus) ||
+        ORDER_STATUSES.indexOf(nextStatus) <
+          ORDER_STATUSES.indexOf(currentStatus)
+      ) {
         return NextResponse.json(
           {
             success: false,
@@ -205,8 +214,52 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         );
       }
 
-      update = { order_status: value };
-    } else if (action === "payment") {
+      if (currentStatus === "delivered" && nextStatus !== "delivered") {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Delivered orders cannot change their status here.",
+          },
+          { status: 409 },
+        );
+      }
+
+      if (currentStatus === nextStatus) {
+        return NextResponse.json({
+          success: true,
+          message: "Order already has this status.",
+        });
+      }
+
+      const { data: updated, error: updateError } = await supabase
+        .from("orders")
+        .update({ order_status: nextStatus })
+        .eq("id", id)
+        .eq("order_status", currentStatus)
+        .select("*")
+        .maybeSingle();
+
+      if (updateError) throw updateError;
+
+      if (!updated) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "The order changed during this request. Refresh and try again.",
+          },
+          { status: 409 },
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        order: updated,
+        message: "Order status updated successfully.",
+      });
+    }
+
+    if (action === "payment") {
       if (value !== "paid") {
         return NextResponse.json(
           {
@@ -226,33 +279,46 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
       if (!["unpaid", "pending"].includes(existing.payment_status)) {
         return NextResponse.json(
-          { success: false, message: "This payment cannot be marked as paid." },
+          {
+            success: false,
+            message: "This payment cannot be marked as paid.",
+          },
           { status: 409 },
         );
       }
 
-      update = { payment_status: "paid" };
-    } else {
-      return NextResponse.json(
-        { success: false, message: "Unknown update action." },
-        { status: 400 },
-      );
+      const { data: updated, error: updateError } = await supabase
+        .from("orders")
+        .update({ payment_status: "paid" })
+        .eq("id", id)
+        .eq("payment_status", existing.payment_status)
+        .select("*")
+        .maybeSingle();
+
+      if (updateError) throw updateError;
+
+      if (!updated) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "The payment status changed during this request. Refresh and try again.",
+          },
+          { status: 409 },
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        order: updated,
+        message: "Payment verified successfully.",
+      });
     }
 
-    const { data: updated, error: updateError } = await supabase
-      .from("orders")
-      .update(update)
-      .eq("id", id)
-      .select("*")
-      .single();
-
-    if (updateError) throw updateError;
-
-    return NextResponse.json({
-      success: true,
-      order: updated,
-      message: "Order updated successfully.",
-    });
+    return NextResponse.json(
+      { success: false, message: "Unknown update action." },
+      { status: 400 },
+    );
   } catch (error) {
     console.error("Admin order update error:", error);
 

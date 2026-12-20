@@ -124,7 +124,8 @@ const inputClass =
 const labelClass =
   "mb-2 block font-mono text-[10px] tracking-wider text-[#470d20]";
 
-const sectionClass = "rounded-2xl border border-[#470d20]/10 bg-white/60 p-6 shadow-sm sm:p-9";
+const sectionClass =
+  "rounded-2xl border border-[#470d20]/10 bg-white/60 p-6 shadow-sm sm:p-9";
 
 function createSlug(value: string) {
   return value
@@ -160,12 +161,60 @@ function getStoragePath(url: string | null) {
   if (!url) return null;
 
   const marker = "/storage/v1/object/public/product-images/";
-
   const index = url.indexOf(marker);
 
   if (index === -1) return null;
 
   return decodeURIComponent(url.slice(index + marker.length));
+}
+
+/**
+ * All pricing calculations are performed in paisa.
+ * This avoids floating-point currency rounding differences.
+ */
+function toPaisa(amount: number) {
+  return Math.round(amount * 100);
+}
+
+function calculateDiscountedPaisa(
+  originalPricePaisa: number,
+  discountPercent: number,
+) {
+  if (
+    !Number.isFinite(originalPricePaisa) ||
+    !Number.isFinite(discountPercent) ||
+    originalPricePaisa <= 0 ||
+    discountPercent < 0 ||
+    discountPercent >= 100
+  ) {
+    return Math.max(0, Math.round(originalPricePaisa || 0));
+  }
+
+  return Math.round((originalPricePaisa * (100 - discountPercent)) / 100);
+}
+
+function calculateDiscountPercent(
+  originalPricePaisa: number,
+  sellingPricePaisa: number,
+) {
+  if (
+    originalPricePaisa <= 0 ||
+    sellingPricePaisa < 0 ||
+    sellingPricePaisa >= originalPricePaisa
+  ) {
+    return 0;
+  }
+
+  return ((originalPricePaisa - sellingPricePaisa) / originalPricePaisa) * 100;
+}
+
+function formatBdt(paisa: number) {
+  return new Intl.NumberFormat("en-BD", {
+    style: "currency",
+    currency: "BDT",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(paisa / 100);
 }
 
 function SectionHeading({
@@ -218,8 +267,11 @@ function EditProductPageContent() {
   const [description, setDescription] = useState("");
 
   // Pricing
-  const [price, setPrice] = useState("");
-  const [compareAtPrice, setCompareAtPrice] = useState("");
+  // Original price is the reference price before any discount.
+  const [originalPrice, setOriginalPrice] = useState("");
+  const [discountPercent, setDiscountPercent] = useState("0");
+
+  // A scheduled sale temporarily overrides the regular discounted price.
   const [salePrice, setSalePrice] = useState("");
   const [saleStartsAt, setSaleStartsAt] = useState("");
   const [saleEndsAt, setSaleEndsAt] = useState("");
@@ -248,7 +300,7 @@ function EditProductPageContent() {
   // Attributes
   const [attributes, setAttributes] = useState<ProductAttribute[]>([]);
 
-  // Product variants
+  // Variants
   const [variantGroups, setVariantGroups] = useState<VariantOptionGroup[]>([]);
   const [variants, setVariants] = useState<ProductVariantDraft[]>([]);
 
@@ -263,6 +315,32 @@ function EditProductPageContent() {
   const [isBestseller, setIsBestseller] = useState(false);
   const [isPublished, setIsPublished] = useState(false);
   const [publishAt, setPublishAt] = useState("");
+
+  const originalPriceNumber = Number(originalPrice);
+  const discountNumber = Number(discountPercent);
+
+  const originalPricePaisa =
+    originalPrice.trim() !== "" && Number.isFinite(originalPriceNumber)
+      ? toPaisa(originalPriceNumber)
+      : 0;
+
+  const regularPricePaisa = calculateDiscountedPaisa(
+    originalPricePaisa,
+    discountNumber,
+  );
+
+  const regularPrice = regularPricePaisa / 100;
+
+  const effectiveSalePricePaisa =
+    salePrice.trim() !== "" && Number.isFinite(Number(salePrice))
+      ? toPaisa(Number(salePrice))
+      : null;
+
+  const totalDiscountPercent =
+    effectiveSalePricePaisa !== null &&
+    effectiveSalePricePaisa < originalPricePaisa
+      ? calculateDiscountPercent(originalPricePaisa, effectiveSalePricePaisa)
+      : calculateDiscountPercent(originalPricePaisa, regularPricePaisa);
 
   useEffect(() => {
     let active = true;
@@ -342,17 +420,31 @@ function EditProductPageContent() {
         setShortDescription(product.short_description ?? "");
         setDescription(product.description ?? "");
 
-        setPrice(String(Number(product.price_paisa) / 100));
-
-        setCompareAtPrice(
+        // Convert the previous pricing structure into the new one.
+        // Old compare-at price becomes original price.
+        // Old selling price remains the regular discounted price.
+        const savedRegularPrice = Number(product.price_paisa ?? 0);
+        const savedCompareAt =
           product.compare_at_price_paisa !== null
-            ? String(Number(product.compare_at_price_paisa) / 100)
-            : "",
-        );
+            ? Number(product.compare_at_price_paisa)
+            : savedRegularPrice;
+
+        const savedOriginalPrice =
+          savedCompareAt > savedRegularPrice
+            ? savedCompareAt
+            : savedRegularPrice;
+
+        const savedDiscount =
+          savedOriginalPrice > 0 && savedRegularPrice < savedOriginalPrice
+            ? calculateDiscountPercent(savedOriginalPrice, savedRegularPrice)
+            : 0;
+
+        setOriginalPrice((savedOriginalPrice / 100).toFixed(2));
+        setDiscountPercent(savedDiscount.toFixed(2));
 
         setSalePrice(
           product.sale_price_paisa !== null
-            ? String(Number(product.sale_price_paisa) / 100)
+            ? (Number(product.sale_price_paisa) / 100).toFixed(2)
             : "",
         );
 
@@ -464,24 +556,41 @@ function EditProductPageContent() {
         );
 
         setVariants(
-          variantRows.map((variant) => ({
-            id: variant.id,
-            variant_name: variant.variant_name,
-            option_values: variant.option_values ?? {},
-            sku: variant.sku ?? "",
-            price:
-              variant.price_paisa !== null
-                ? String(Number(variant.price_paisa) / 100)
-                : "",
-            compareAtPrice:
+          variantRows.map((variant) => {
+            const variantPrice =
+              variant.price_paisa !== null ? Number(variant.price_paisa) : null;
+
+            const variantOriginal =
               variant.compare_at_price_paisa !== null
-                ? String(Number(variant.compare_at_price_paisa) / 100)
-                : "",
-            stock_quantity: String(variant.stock_quantity ?? 0),
-            image_url: variant.image_url ?? "",
-            is_active: Boolean(variant.is_active),
-            sort_order: variant.sort_order ?? 0,
-          })),
+                ? Number(variant.compare_at_price_paisa)
+                : null;
+
+            // Older saves sometimes stored the product's inherited price
+            // directly on every variant. Convert those to inheritance.
+            const inheritsProductPrice =
+              variantPrice !== null &&
+              variantPrice === savedRegularPrice &&
+              variantOriginal === null;
+
+            return {
+              id: variant.id,
+              variant_name: variant.variant_name,
+              option_values: variant.option_values ?? {},
+              sku: variant.sku ?? "",
+              price:
+                variantPrice !== null && !inheritsProductPrice
+                  ? (variantPrice / 100).toFixed(2)
+                  : "",
+              compareAtPrice:
+                variantOriginal !== null
+                  ? (variantOriginal / 100).toFixed(2)
+                  : "",
+              stock_quantity: String(variant.stock_quantity ?? 0),
+              image_url: variant.image_url ?? "",
+              is_active: Boolean(variant.is_active),
+              sort_order: variant.sort_order ?? 0,
+            };
+          }),
         );
       } catch (err) {
         console.error("AURELIS product loading error:", err);
@@ -665,10 +774,55 @@ function EditProductPageContent() {
     event.preventDefault();
     setError("");
 
-    const numericPrice = Number(price);
-    const numericComparePrice =
-      compareAtPrice.trim() === "" ? null : Number(compareAtPrice);
+    const numericOriginalPrice = Number(originalPrice);
+    const numericDiscount = Number(discountPercent);
+
+    const validOriginalPrice =
+      originalPrice.trim() !== "" &&
+      Number.isFinite(numericOriginalPrice) &&
+      numericOriginalPrice > 0;
+
+    const validDiscount =
+      discountPercent.trim() !== "" &&
+      Number.isFinite(numericDiscount) &&
+      numericDiscount >= 0 &&
+      numericDiscount < 100;
+
+    if (!name.trim() || !slug.trim() || !categoryId) {
+      setError("Please complete the product name, slug and category.");
+      return;
+    }
+
+    if (!validOriginalPrice) {
+      setError("Enter a valid original price greater than zero.");
+      return;
+    }
+
+    if (!validDiscount) {
+      setError("Discount must be between 0 and 99.99 percent.");
+      return;
+    }
+
+    const originalPaisa = toPaisa(numericOriginalPrice);
+    const regularPaisa = calculateDiscountedPaisa(
+      originalPaisa,
+      numericDiscount,
+    );
+
+    if (regularPaisa <= 0) {
+      setError("The calculated selling price must be greater than zero.");
+      return;
+    }
+
+    const numericRegularPrice = regularPaisa / 100;
+
     const numericSalePrice = salePrice.trim() === "" ? null : Number(salePrice);
+
+    const numericSalePaisa =
+      numericSalePrice !== null && Number.isFinite(numericSalePrice)
+        ? toPaisa(numericSalePrice)
+        : null;
+
     const numericStock = Number(stockQuantity);
     const numericLowStock = Number(lowStockThreshold);
     const numericWeight =
@@ -678,33 +832,15 @@ function EditProductPageContent() {
     const numericWidth = widthCm.trim() === "" ? null : Number(widthCm);
     const numericHeight = heightCm.trim() === "" ? null : Number(heightCm);
 
-    if (!name.trim() || !slug.trim() || !categoryId) {
-      setError("Please complete the product name, slug and category.");
-      return;
-    }
-
-    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
-      setError("Enter a valid selling price greater than zero.");
-      return;
-    }
-
-    if (
-      numericComparePrice !== null &&
-      (!Number.isFinite(numericComparePrice) ||
-        numericComparePrice <= numericPrice)
-    ) {
-      setError("The original price must be higher than the selling price.");
-      return;
-    }
-
     if (
       numericSalePrice !== null &&
       (!Number.isFinite(numericSalePrice) ||
         numericSalePrice <= 0 ||
-        numericSalePrice > numericPrice)
+        numericSalePaisa === null ||
+        numericSalePaisa > regularPaisa)
     ) {
       setError(
-        "The sale price must be greater than zero and cannot exceed the selling price.",
+        "The scheduled sale price must be greater than zero and cannot exceed the regular discounted price.",
       );
       return;
     }
@@ -782,7 +918,9 @@ function EditProductPageContent() {
       }
 
       const variantPrice =
-        variant.price.trim() === "" ? numericPrice : Number(variant.price);
+        variant.price.trim() === ""
+          ? numericRegularPrice
+          : Number(variant.price);
 
       const variantCompareAt =
         variant.compareAtPrice.trim() === ""
@@ -793,7 +931,9 @@ function EditProductPageContent() {
         variant.price.trim() !== "" &&
         (!Number.isFinite(variantPrice) || variantPrice <= 0)
       ) {
-        setError(`Enter a valid price for "${variant.variant_name}".`);
+        setError(
+          `Enter a valid discounted price for "${variant.variant_name}".`,
+        );
         return;
       }
 
@@ -802,7 +942,7 @@ function EditProductPageContent() {
         (!Number.isFinite(variantCompareAt) || variantCompareAt <= variantPrice)
       ) {
         setError(
-          `The compare-at price for "${variant.variant_name}" must exceed its selling price.`,
+          `The original price for "${variant.variant_name}" must exceed its discounted price.`,
         );
         return;
       }
@@ -881,16 +1021,14 @@ function EditProductPageContent() {
           short_description: shortDescription.trim() || null,
           description: description.trim() || null,
 
-          price_paisa: Math.round(numericPrice * 100),
-          compare_at_price_paisa:
-            numericComparePrice === null
-              ? null
-              : Math.round(numericComparePrice * 100),
+          // New pricing model:
+          // price_paisa = regular discounted price.
+          // compare_at_price_paisa = original/reference price.
+          price_paisa: regularPaisa,
+          compare_at_price_paisa: originalPaisa,
 
-          sale_price_paisa:
-            numericSalePrice === null
-              ? null
-              : Math.round(numericSalePrice * 100),
+          // Optional scheduled price overrides regular price while active.
+          sale_price_paisa: numericSalePaisa,
           sale_starts_at: dateToIso(saleStartsAt),
           sale_ends_at: dateToIso(saleEndsAt),
 
@@ -960,7 +1098,6 @@ function EditProductPageContent() {
       }
 
       // Snapshot the existing database gallery before inserting new rows.
-      // Temporary client IDs for new uploads are not database IDs.
       const { data: previousGallery, error: previousGalleryError } =
         await supabase
           .from("product_images")
@@ -969,7 +1106,10 @@ function EditProductPageContent() {
 
       if (previousGalleryError) throw previousGalleryError;
 
-      const retainedExistingIds = new Set(existingImages.map((image) => image.id));
+      const retainedExistingIds = new Set(
+        existingImages.map((image) => image.id),
+      );
+
       const removedGallery = (previousGallery ?? []).filter(
         (image) => !retainedExistingIds.has(image.id),
       );
@@ -994,8 +1134,7 @@ function EditProductPageContent() {
         if (galleryInsertError) throw galleryInsertError;
       }
 
-      // Delete only rows that existed before this save and were removed
-      // from the editor. Newly inserted rows are never part of this list.
+      // Delete only rows that existed before this save and were removed.
       if (removedGallery.length > 0) {
         const { error: removeRowsError } = await supabase
           .from("product_images")
@@ -1034,8 +1173,6 @@ function EditProductPageContent() {
       }
 
       // Save variants without deleting existing records first.
-      // This preserves database IDs and prevents losing saved variants
-      // if an insert or update fails.
       const { data: currentVariantRows, error: currentVariantsError } =
         await supabase
           .from("product_variants")
@@ -1045,8 +1182,9 @@ function EditProductPageContent() {
       if (currentVariantsError) throw currentVariantsError;
 
       const variantRows = variants.map((variant, index) => {
-        const variantPrice =
-          variant.price.trim() === "" ? numericPrice : Number(variant.price);
+        const hasVariantPrice = variant.price.trim() !== "";
+
+        const variantPrice = hasVariantPrice ? Number(variant.price) : null;
 
         const variantCompareAt =
           variant.compareAtPrice.trim() === ""
@@ -1054,17 +1192,19 @@ function EditProductPageContent() {
             : Number(variant.compareAtPrice);
 
         return {
-          id: variant.id,
+          ...(variant.id ? { id: variant.id } : {}),
           product_id: productId,
           variant_name: variant.variant_name.trim(),
           option_values: variant.option_values,
           sku: variant.sku.trim() || null,
-          price_paisa:
-            variantPrice === null ? null : Math.round(variantPrice * 100),
+
+          // Null means inherit the product's regular discounted price.
+          price_paisa: variantPrice === null ? null : toPaisa(variantPrice),
+
+          // Variant original price is retained independently.
           compare_at_price_paisa:
-            variantCompareAt === null
-              ? null
-              : Math.round(variantCompareAt * 100),
+            variantCompareAt === null ? null : toPaisa(variantCompareAt),
+
           stock_quantity: Number(variant.stock_quantity),
           image_url: variant.image_url.trim() || null,
           is_active: variant.is_active,
@@ -1073,7 +1213,6 @@ function EditProductPageContent() {
       });
 
       if (variantRows.length > 0) {
-        // Update existing variants and insert newly generated variants.
         const { error: saveVariantsError } = await supabase
           .from("product_variants")
           .upsert(variantRows, { onConflict: "id" });
@@ -1081,9 +1220,11 @@ function EditProductPageContent() {
         if (saveVariantsError) throw saveVariantsError;
       }
 
-      // Delete only variants that were removed in the editor.
+      // Delete only variants removed in the editor.
       const retainedVariantIds = new Set(
-        variantRows.map((variant) => variant.id),
+        variantRows
+          .map((variant) => variant.id)
+          .filter((id): id is string => Boolean(id)),
       );
 
       const removedVariantIds = (currentVariantRows ?? [])
@@ -1099,9 +1240,6 @@ function EditProductPageContent() {
 
         if (removeVariantsError) throw removeVariantsError;
       }
-
-      // If there are no variants, the product-level stock remains
-      // the manually entered quantity saved above.g
 
       // Remove storage files for images removed from the gallery.
       const removedStoragePaths = removedGallery
@@ -1520,39 +1658,95 @@ function EditProductPageContent() {
                 number="03"
                 eyebrow="PRICING"
                 title="The numbers"
-                description="Manage selling price, compare-at price and promotional pricing."
+                description="Set the original price and discount. A regular selling price is calculated automatically."
               />
 
               <div className="grid gap-6 sm:grid-cols-2">
                 <div>
-                  <label className={labelClass}>SELLING PRICE (BDT) *</label>
+                  <label className={labelClass}>ORIGINAL PRICE (BDT) *</label>
                   <input
                     required
                     type="number"
                     min="0.01"
                     step="0.01"
-                    value={price}
-                    onChange={(event) => setPrice(event.target.value)}
+                    value={originalPrice}
+                    onChange={(event) => setOriginalPrice(event.target.value)}
                     className={inputClass}
                   />
+                  <p className="mt-2 text-[11px] text-[#350817]/45">
+                    The price before discounts.
+                  </p>
+                </div>
+
+                <div>
+                  <label className={labelClass}>REGULAR DISCOUNT (%)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="99.99"
+                    step="0.01"
+                    value={discountPercent}
+                    onChange={(event) => setDiscountPercent(event.target.value)}
+                    className={inputClass}
+                  />
+                  <p className="mt-2 text-[11px] text-[#350817]/45">
+                    Enter 0 if there is no regular discount.
+                  </p>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <div className="border border-[#470d20]/15 bg-[#f8f4ed] p-5 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="font-mono text-[9px] tracking-[0.16em] text-[#9b806b]">
+                          CALCULATED REGULAR SELLING PRICE
+                        </p>
+                        <p className="mt-2 font-serif text-3xl text-[#350817]">
+                          {originalPricePaisa > 0 &&
+                          validDiscountForPreview(discountPercent)
+                            ? formatBdt(regularPricePaisa)
+                            : "—"}
+                        </p>
+                      </div>
+
+                      {originalPricePaisa > 0 &&
+                        validDiscountForPreview(discountPercent) &&
+                        discountNumber > 0 && (
+                          <span className="bg-[#470d20] px-3 py-2 font-mono text-[10px] tracking-wider text-[#f1e8d8]">
+                            {discountNumber}% OFF
+                          </span>
+                        )}
+                    </div>
+
+                    {originalPricePaisa > 0 &&
+                      validDiscountForPreview(discountPercent) && (
+                        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-[#470d20]/10 pt-4 text-xs">
+                          <span className="text-[#350817]/45">
+                            Original: {formatBdt(originalPricePaisa)}
+                          </span>
+                          <span className="font-medium text-[#470d20]">
+                            You save{" "}
+                            {formatBdt(originalPricePaisa - regularPricePaisa)}
+                          </span>
+                        </div>
+                      )}
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2 border-t border-[#470d20]/10 pt-6">
+                  <p className="font-mono text-[10px] tracking-[0.16em] text-[#470d20]">
+                    SCHEDULED PROMOTIONAL SALE
+                  </p>
+                  <p className="mt-2 text-xs leading-5 text-[#350817]/50">
+                    Optional. This price temporarily replaces the regular
+                    discounted price during the sale period.
+                  </p>
                 </div>
 
                 <div>
                   <label className={labelClass}>
-                    ORIGINAL / COMPARE-AT PRICE
+                    SCHEDULED SALE PRICE (BDT)
                   </label>
-                  <input
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    value={compareAtPrice}
-                    onChange={(event) => setCompareAtPrice(event.target.value)}
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className={labelClass}>SALE PRICE (BDT)</label>
                   <input
                     type="number"
                     min="0.01"
@@ -1560,10 +1754,25 @@ function EditProductPageContent() {
                     value={salePrice}
                     onChange={(event) => setSalePrice(event.target.value)}
                     className={inputClass}
+                    placeholder="Leave empty for no scheduled sale"
                   />
                 </div>
 
-                <div />
+                <div>
+                  <label className={labelClass}>
+                    TOTAL DISCOUNT WHEN SALE IS ACTIVE
+                  </label>
+                  <div className={`${inputClass} flex items-center`}>
+                    {salePrice.trim() !== "" &&
+                    effectiveSalePricePaisa !== null &&
+                    originalPricePaisa > 0 &&
+                    effectiveSalePricePaisa < originalPricePaisa
+                      ? `${totalDiscountPercent.toFixed(2)}% OFF`
+                      : discountNumber > 0
+                        ? `${discountNumber}% OFF`
+                        : "No discount"}
+                  </div>
+                </div>
 
                 <div>
                   <label className={labelClass}>SALE STARTS</label>
@@ -1962,6 +2171,7 @@ function EditProductPageContent() {
                     Scheduled publication is saved with the product. Automatic
                     publishing will require a scheduled server process.
                   </p>
+
                   {publishAt && (
                     <p className="mt-3 text-xs text-[#470d20]">
                       This product will remain unpublished until publishing
@@ -2005,6 +2215,14 @@ function EditProductPageContent() {
       </div>
     </main>
   );
+}
+
+function validDiscountForPreview(value: string) {
+  if (value.trim() === "") return false;
+
+  const discount = Number(value);
+
+  return Number.isFinite(discount) && discount >= 0 && discount < 100;
 }
 
 export default function EditProductPage() {

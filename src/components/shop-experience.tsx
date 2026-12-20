@@ -13,7 +13,12 @@ import {
   X,
 } from "lucide-react";
 
-type SortOption = "featured" | "newest" | "price-low" | "price-high";
+type SortOption =
+  | "featured"
+  | "newest"
+  | "price-low"
+  | "price-high"
+  | "discount";
 
 type ShopExperienceProps = {
   initialQuery?: string;
@@ -21,6 +26,143 @@ type ShopExperienceProps = {
   products: Product[];
   catalogueError: string | null;
 };
+
+function getProductSearchText(product: Product): string {
+  return [
+    product.name,
+    product.brand,
+    product.sku,
+    product.category,
+    product.badge,
+    product.shortDescription,
+    product.description,
+    ...(product.tags ?? []),
+    ...(product.attributes ?? []).flatMap((attribute) => [
+      attribute.name,
+      attribute.value,
+    ]),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+}
+
+function ProductCard({ product, index }: { product: Product; index: number }) {
+  const isDiscounted =
+    product.oldPrice !== null &&
+    product.oldPrice > product.price &&
+    (product.discountPercent ?? 0) > 0;
+
+  const isSoldOut = product.availability === "SOLD OUT";
+  const isBackorder = product.availability === "AVAILABLE ON BACKORDER";
+
+  const badge = isDiscounted
+    ? `${product.discountPercent}% OFF`
+    : product.badge;
+
+  return (
+    <article className="group min-w-0">
+      <Link href={`/products/${product.slug}`} className="block">
+        <div className="relative aspect-square overflow-hidden rounded-xl bg-[#e8dece]">
+          {product.image ? (
+            <img
+              src={product.image}
+              alt={
+                product.images?.find((image) => image.isPrimary)?.alt ||
+                product.name
+              }
+              loading={index < 3 ? "eager" : "lazy"}
+              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <span className="font-serif text-xl italic text-[#8b6d66]">
+                AURELIS
+              </span>
+            </div>
+          )}
+
+          {badge && (
+            <span className="absolute top-3 left-3 bg-[#f1e8d8] px-2.5 py-2 font-mono text-[7px] tracking-[0.12em] text-[#470d20] sm:top-4 sm:left-4 sm:text-[8px]">
+              {badge}
+            </span>
+          )}
+
+          {isSoldOut && (
+            <span className="absolute bottom-3 left-3 bg-[#350817] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#f1e8d8]">
+              SOLD OUT
+            </span>
+          )}
+
+          <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#f1e8d8] text-[#470d20] transition-all duration-300 group-hover:rotate-45 sm:right-4 sm:bottom-4 sm:h-10 sm:w-10">
+            <ArrowUpRight size={16} />
+          </span>
+        </div>
+      </Link>
+
+      <div className="pt-4">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="font-mono text-[7px] leading-5 tracking-[0.1em] text-[#8b6d66] sm:text-[8px] sm:tracking-[0.13em]">
+            {product.category.toUpperCase()}
+          </p>
+
+          {product.brand && (
+            <>
+              <span className="text-[8px] text-[#b9a58a]">/</span>
+              <p className="font-mono text-[7px] leading-5 tracking-[0.1em] text-[#8b6d66] sm:text-[8px]">
+                {product.brand.toUpperCase()}
+              </p>
+            </>
+          )}
+        </div>
+
+        <Link href={`/products/${product.slug}`}>
+          <h3 className="mt-1 font-serif text-xl leading-tight text-[#470d20] transition-colors group-hover:text-[#8b6d66] sm:text-2xl">
+            {product.name}
+          </h3>
+        </Link>
+
+        {product.shortDescription && (
+          <p className="mt-2 line-clamp-2 text-xs leading-5 text-[#76645d]">
+            {product.shortDescription}
+          </p>
+        )}
+
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-sm font-semibold text-[#470d20]">
+            {formatPrice(product.price)}
+          </span>
+
+          {isDiscounted && product.oldPrice !== null && (
+            <span className="text-xs text-[#9a8980] line-through">
+              {formatPrice(product.oldPrice)}
+            </span>
+          )}
+
+          {isDiscounted && (
+            <span className="font-mono text-[8px] tracking-[0.08em] text-[#8b6d66]">
+              SAVE {product.discountPercent}%
+            </span>
+          )}
+        </div>
+
+        <p className="mt-2 flex items-center gap-2 text-[9px] text-[#8b6d66]">
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              isSoldOut
+                ? "bg-[#a65c52]"
+                : isBackorder
+                  ? "bg-[#b99a57]"
+                  : "bg-[#71866b]"
+            }`}
+          />
+
+          {product.availability}
+        </p>
+      </div>
+    </article>
+  );
+}
 
 export default function ShopExperience({
   initialQuery = "",
@@ -43,9 +185,7 @@ export default function ShopExperience({
 
       const matchesSearch =
         !normalizedQuery ||
-        `${product.name} ${product.category} ${product.badge ?? ""}`
-          .toLowerCase()
-          .includes(normalizedQuery);
+        getProductSearchText(product).includes(normalizedQuery);
 
       return matchesCategory && matchesSearch;
     });
@@ -54,13 +194,39 @@ export default function ShopExperience({
       case "newest":
         result.sort((a, b) => b.date - a.date);
         break;
+
       case "price-low":
         result.sort((a, b) => a.price - b.price);
         break;
+
       case "price-high":
         result.sort((a, b) => b.price - a.price);
         break;
+
+      case "discount":
+        result.sort(
+          (a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0),
+        );
+        break;
+
       default:
+        result.sort((a, b) => {
+          const aPriority =
+            (a.isFeatured ? 4 : 0) +
+            (a.isBestseller ? 2 : 0) +
+            (a.isNewArrival ? 1 : 0);
+
+          const bPriority =
+            (b.isFeatured ? 4 : 0) +
+            (b.isBestseller ? 2 : 0) +
+            (b.isNewArrival ? 1 : 0);
+
+          if (aPriority !== bPriority) {
+            return bPriority - aPriority;
+          }
+
+          return b.date - a.date;
+        });
         break;
     }
 
@@ -123,9 +289,11 @@ export default function ShopExperience({
               <p className="font-mono text-[9px] tracking-[0.2em] text-[#8b6d66]">
                 A WORLD OF POSSIBILITIES
               </p>
+
               <h2 className="mt-3 font-serif text-4xl tracking-[-0.035em] sm:text-5xl">
                 Shop everything.
               </h2>
+
               <p className="mt-3 text-sm text-[#76645d]">
                 Thoughtful finds, chosen with intention.
               </p>
@@ -144,11 +312,12 @@ export default function ShopExperience({
               className="flex min-h-[50px] w-full items-center gap-3 border-b border-[#470d20]/35 md:max-w-[420px]"
             >
               <Search size={17} className="shrink-0 text-[#80645b]" />
+
               <input
                 type="text"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search the collection..."
+                placeholder="Search name, brand, SKU, tags..."
                 aria-label="Search products"
                 className="h-12 min-w-0 flex-1 bg-transparent text-sm text-[#470d20] outline-none placeholder:text-[#9a8980]"
               />
@@ -181,9 +350,11 @@ export default function ShopExperience({
                   size={14}
                   className="hidden text-[#80645b] sm:block"
                 />
+
                 <span className="font-mono text-[9px] tracking-[0.12em] text-[#80645b]">
                   SORT BY
                 </span>
+
                 <select
                   value={sort}
                   onChange={(event) =>
@@ -196,6 +367,7 @@ export default function ShopExperience({
                   <option value="newest">Newest</option>
                   <option value="price-low">Price: Low to high</option>
                   <option value="price-high">Price: High to low</option>
+                  <option value="discount">Biggest discount</option>
                 </select>
               </label>
             </div>
@@ -211,6 +383,7 @@ export default function ShopExperience({
                   <p className="font-mono text-[9px] tracking-[0.17em]">
                     CATEGORIES
                   </p>
+
                   <span className="font-mono text-[9px] text-[#8b6d66]">
                     {String(categories.length).padStart(2, "0")}
                   </span>
@@ -219,6 +392,7 @@ export default function ShopExperience({
                 <nav className="mt-3 flex flex-col">
                   {categoryOptions.map((category) => {
                     const active = activeCategory === category;
+
                     const count =
                       category === "All products"
                         ? products.length
@@ -242,6 +416,7 @@ export default function ShopExperience({
                         }`}
                       >
                         <span>{category}</span>
+
                         <span
                           className={`font-mono text-[9px] ${
                             active ? "text-[#8b6d66]" : "text-[#b9a58a]"
@@ -269,6 +444,7 @@ export default function ShopExperience({
                   <p className="font-mono text-[9px] tracking-[0.15em] text-[#8b6d66]">
                     THE AURELIS PROMISE
                   </p>
+
                   <p className="mt-3 font-serif text-2xl leading-tight">
                     Beyond ordinary.
                     <span className="block italic text-[#8b6d66]">
@@ -293,13 +469,13 @@ export default function ShopExperience({
                   )}
                 </p>
 
-                {activeCategory !== "All products" && (
+                {(activeCategory !== "All products" || query) && (
                   <button
                     type="button"
-                    onClick={() => setActiveCategory("All products")}
+                    onClick={clearFilters}
                     className="inline-flex items-center gap-2 text-[10px] text-[#8b6d66] hover:text-[#470d20]"
                   >
-                    Remove category <X size={12} />
+                    Clear filters <X size={12} />
                   </button>
                 )}
               </div>
@@ -308,72 +484,11 @@ export default function ShopExperience({
               {filteredProducts.length > 0 ? (
                 <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 sm:gap-y-12 xl:grid-cols-3">
                   {filteredProducts.map((product, index) => (
-                    <article key={product.id} className="group">
-                      <Link
-                        href={`/products/${product.slug}`}
-                        className="block"
-                      >
-                        <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#e8dece]">
-                          {product.image ? (
-                            <img
-                              src={product.image}
-                              alt={product.name}
-                              loading={index < 3 ? "eager" : "lazy"}
-                              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]"
-                            />
-                          ) : (
-                            <span className="px-5 text-center font-serif text-xl italic text-[#8b6d66]">
-                              AURELIS
-                            </span>
-                          )}
-
-                          {product.badge && (
-                            <span className="absolute top-3 left-3 bg-[#f1e8d8] px-2.5 py-2 font-mono text-[7px] tracking-[0.12em] text-[#470d20] sm:top-4 sm:left-4 sm:text-[8px]">
-                              {product.badge}
-                            </span>
-                          )}
-
-                          <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#f1e8d8] text-[#470d20] transition-all duration-300 group-hover:rotate-45 sm:right-4 sm:bottom-4 sm:h-10 sm:w-10">
-                            <ArrowUpRight size={16} />
-                          </span>
-                        </div>
-                      </Link>
-
-                      <div className="pt-4">
-                        <p className="font-mono text-[7px] leading-5 tracking-[0.1em] text-[#8b6d66] sm:text-[8px] sm:tracking-[0.13em]">
-                          {product.category.toUpperCase()}
-                        </p>
-
-                        <Link href={`/products/${product.slug}`}>
-                          <h3 className="mt-1 font-serif text-xl leading-tight text-[#470d20] transition-colors group-hover:text-[#8b6d66] sm:text-2xl">
-                            {product.name}
-                          </h3>
-                        </Link>
-
-                        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="text-sm font-semibold text-[#470d20]">
-                            {formatPrice(product.price)}
-                          </span>
-
-                          {product.oldPrice !== null && (
-                            <span className="text-xs text-[#9a8980] line-through">
-                              {formatPrice(product.oldPrice)}
-                            </span>
-                          )}
-                        </div>
-
-                        <p className="mt-2 flex items-center gap-2 text-[9px] text-[#8b6d66]">
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              product.availability === "Available"
-                                ? "bg-[#71866b]"
-                                : "bg-[#a65c52]"
-                            }`}
-                          />
-                          {product.availability}
-                        </p>
-                      </div>
-                    </article>
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      index={index}
+                    />
                   ))}
                 </div>
               ) : (
@@ -400,7 +515,7 @@ export default function ShopExperience({
 
                   <p className="mt-3 max-w-[340px] text-sm leading-6 text-[#76645d]">
                     {catalogueError
-                      ? catalogueError
+                      ? "Our collection is temporarily unavailable. Please try again shortly."
                       : products.length === 0
                         ? "Our collection is being prepared. Check back soon for thoughtfully selected finds from AURELIS."
                         : "We couldn’t find anything matching your search. Try another term or explore the full collection."}
@@ -427,6 +542,7 @@ export default function ShopExperience({
         <p className="font-mono text-[9px] tracking-[0.2em] text-[#d2bea5]">
           AURELIS — BEYOND ORDINARY, WITHIN REACH.
         </p>
+
         <p className="mx-auto mt-4 max-w-[550px] font-serif text-3xl leading-tight sm:text-4xl">
           Good things are worth taking your time to discover.
         </p>

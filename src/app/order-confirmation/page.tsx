@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { Suspense } from "react";
 import { CheckCircle2, ArrowRight, ShoppingBag } from "lucide-react";
@@ -17,6 +18,7 @@ type OrderSummary = {
   delivery_fee_paisa: number;
   total_paisa: number;
   payment_status: string;
+  payment_method: string | null;
 };
 
 function formatMoney(paisa: number) {
@@ -59,7 +61,9 @@ async function OrderConfirmationContent({
             className="mx-auto mb-6 text-[#80645b]"
           />
 
-          <h1 className="font-serif text-4xl">No order reference found.</h1>
+          <h1 className="font-serif text-4xl">
+            No order reference found.
+          </h1>
 
           <p className="mt-4 text-sm leading-7 text-[#80645b]">
             Please visit the shop to continue browsing.
@@ -84,19 +88,28 @@ async function OrderConfirmationContent({
     const { data, error } = await supabase
       .from("orders")
       .select(
-        "order_number, subtotal_paisa, discount_paisa, delivery_fee_paisa, total_paisa, payment_status",
+        "order_number, subtotal_paisa, discount_paisa, delivery_fee_paisa, total_paisa, payment_status, payment_method",
       )
       .eq("order_number", orderNumber)
       .maybeSingle();
 
-    if (!error && data) {
+    if (error) {
+      console.error("Order confirmation lookup failed:", error.message);
+    } else if (data) {
       orderSummary = data as OrderSummary;
     }
-  } catch {
-    // Keep the confirmation page usable if the summary cannot be loaded.
+  } catch (error) {
+    console.error("Order confirmation error:", error);
   }
 
-  const isCod = (orderSummary?.payment_status ?? params.payment) === "unpaid";
+  // Determine the payment type from the saved order, not the URL.
+  const paymentMethod = (orderSummary?.payment_method ?? "").toLowerCase();
+
+  const isCod = [
+    "cod",
+    "cash_on_delivery",
+    "cash on delivery",
+  ].includes(paymentMethod);
 
   const subtotal = Number(orderSummary?.subtotal_paisa ?? 0);
   const discount = Number(orderSummary?.discount_paisa ?? 0);
@@ -139,7 +152,7 @@ async function OrderConfirmationContent({
 
         {orderSummary && (
           <div className="mt-6 rounded-xl border border-[#470d20]/10 bg-white p-5 text-left sm:p-6">
-            <div className="mb-5 flex items-center justify-between">
+            <div className="mb-5 flex items-center justify-between gap-3">
               <h2 className="font-serif text-xl text-[#470d20]">
                 Order summary
               </h2>
@@ -161,7 +174,9 @@ async function OrderConfirmationContent({
 
               {discount > 0 && (
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-[#64152f]">Review reward discount</span>
+                  <span className="text-[#64152f]">
+                    Review reward discount
+                  </span>
                   <span className="font-semibold text-[#64152f]">
                     −{formatMoney(discount)}
                   </span>
@@ -205,7 +220,9 @@ async function OrderConfirmationContent({
           <p className="mt-3 text-sm leading-7 text-[#80645b]">
             {isCod
               ? "Your order is recorded with Cash on Delivery selected. Our team will review it and confirm the delivery details."
-              : "Your order is recorded, but your payment is still pending. Our team will provide the payment instructions and confirm your order."}
+              : paymentMethod
+                ? "Your order is recorded. Our team will review your payment method and confirm the next steps."
+                : "Your order has been received. Our team will review it and confirm the payment and delivery details."}
           </p>
 
           <p className="mt-3 text-sm leading-7 text-[#80645b]">

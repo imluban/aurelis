@@ -57,7 +57,8 @@ const inputClass =
 const labelClass =
   "mb-2 block font-mono text-[10px] tracking-wider text-[#470d20]";
 
-const sectionClass = "rounded-2xl border border-[#470d20]/10 bg-white/60 p-6 shadow-sm sm:p-9";
+const sectionClass =
+  "rounded-2xl border border-[#470d20]/10 bg-white/60 p-6 shadow-sm sm:p-9";
 
 function createSlug(value: string) {
   return value
@@ -75,6 +76,47 @@ function makeId() {
 
 function dateToIso(value: string) {
   return value ? new Date(value).toISOString() : null;
+}
+
+/**
+ * Convert a BDT amount to integer paisa.
+ * Keeping database prices as integers avoids floating-point price errors.
+ */
+function toPaisa(value: string | number) {
+  const amount = Number(value);
+
+  if (!Number.isFinite(amount)) return 0;
+
+  return Math.round(amount * 100);
+}
+
+/**
+ * Calculate the discounted price in paisa.
+ * The percentage may contain decimals, such as 12.5%.
+ */
+function calculateDiscountedPrice(
+  originalPricePaisa: number,
+  discountPercent: number,
+) {
+  if (
+    !Number.isFinite(originalPricePaisa) ||
+    !Number.isFinite(discountPercent) ||
+    originalPricePaisa <= 0 ||
+    discountPercent < 0 ||
+    discountPercent >= 100
+  ) {
+    return Math.max(0, Math.round(originalPricePaisa || 0));
+  }
+
+  return Math.round((originalPricePaisa * (100 - discountPercent)) / 100);
+}
+
+function formatBdt(paisa: number) {
+  return new Intl.NumberFormat("en-BD", {
+    style: "currency",
+    currency: "BDT",
+    maximumFractionDigits: 2,
+  }).format(paisa / 100);
 }
 
 function SectionHeading({
@@ -124,8 +166,8 @@ export default function NewProductPage() {
   const [description, setDescription] = useState("");
 
   // Pricing
-  const [price, setPrice] = useState("");
-  const [compareAtPrice, setCompareAtPrice] = useState("");
+  const [originalPrice, setOriginalPrice] = useState("");
+  const [discountPercent, setDiscountPercent] = useState("0");
   const [salePrice, setSalePrice] = useState("");
   const [saleStartsAt, setSaleStartsAt] = useState("");
   const [saleEndsAt, setSaleEndsAt] = useState("");
@@ -175,6 +217,20 @@ export default function NewProductPage() {
   // UI
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  // Derived pricing values
+  const originalPricePaisa = toPaisa(originalPrice);
+
+  const numericDiscountPercent =
+    discountPercent.trim() === "" ? 0 : Number(discountPercent);
+
+  const regularPricePaisa = calculateDiscountedPrice(
+    originalPricePaisa,
+    numericDiscountPercent,
+  );
+
+  const numericSalePricePaisa =
+    salePrice.trim() === "" ? null : toPaisa(salePrice);
 
   useEffect(() => {
     let active = true;
@@ -390,22 +446,18 @@ export default function NewProductPage() {
 
       const variantPrice =
         variant.price.trim() === ""
-          ? numericPriceForValidation()
+          ? regularPricePaisa / 100
           : Number(variant.price);
 
       if (!Number.isFinite(variantPrice) || variantPrice <= 0) {
         return `Enter a valid price for variant ${variant.variant_name}.`;
       }
 
-      if (variant.price.trim() !== "" && variantPrice <= 0) {
-        return `The price for ${variant.variant_name} must be greater than zero.`;
-      }
-
       if (variant.compareAtPrice.trim() !== "") {
         const comparePrice = Number(variant.compareAtPrice);
 
         if (!Number.isFinite(comparePrice) || comparePrice <= variantPrice) {
-          return `The compare-at price for ${variant.variant_name} must be higher than its selling price.`;
+          return `The original price for ${variant.variant_name} must be higher than its discounted price.`;
         }
       }
     }
@@ -413,20 +465,24 @@ export default function NewProductPage() {
     return null;
   }
 
-  function numericPriceForValidation() {
-    return Number(price);
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
-    const numericPrice = Number(price);
+    const numericOriginalPrice = Number(originalPrice);
 
-    const numericComparePrice =
-      compareAtPrice.trim() === "" ? null : Number(compareAtPrice);
+    const numericDiscount =
+      discountPercent.trim() === "" ? 0 : Number(discountPercent);
+
+    const numericRegularPricePaisa = calculateDiscountedPrice(
+      toPaisa(originalPrice),
+      numericDiscount,
+    );
 
     const numericSalePrice = salePrice.trim() === "" ? null : Number(salePrice);
+
+    const numericSalePricePaisa =
+      numericSalePrice === null ? null : toPaisa(numericSalePrice);
 
     const numericStock = Number(stockQuantity);
     const numericLowStock = Number(lowStockThreshold);
@@ -445,29 +501,42 @@ export default function NewProductPage() {
       return;
     }
 
-    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
-      setError("Enter a valid selling price greater than zero.");
-      return;
-    }
-
     if (
-      numericComparePrice !== null &&
-      (!Number.isFinite(numericComparePrice) ||
-        numericComparePrice <= numericPrice)
+      !Number.isFinite(numericOriginalPrice) ||
+      numericOriginalPrice <= 0 ||
+      toPaisa(originalPrice) <= 0
     ) {
-      setError("The original price must be higher than the selling price.");
+      setError("Enter a valid original price greater than zero.");
       return;
     }
 
     if (
-      numericSalePrice !== null &&
-      (!Number.isFinite(numericSalePrice) ||
-        numericSalePrice <= 0 ||
-        numericSalePrice > numericPrice)
+      !Number.isFinite(numericDiscount) ||
+      numericDiscount < 0 ||
+      numericDiscount >= 100
+    ) {
+      setError("Discount must be between 0% and 99.99%.");
+      return;
+    }
+
+    if (numericRegularPricePaisa <= 0) {
+      setError("The discounted price must be greater than zero.");
+      return;
+    }
+
+    if (
+      numericSalePricePaisa !== null &&
+      (numericSalePricePaisa <= 0 ||
+        numericSalePricePaisa > numericRegularPricePaisa)
     ) {
       setError(
-        "The sale price must be greater than zero and cannot exceed the selling price.",
+        "The scheduled sale price must be greater than zero and cannot exceed the regular discounted price.",
       );
+      return;
+    }
+
+    if ((saleStartsAt || saleEndsAt) && numericSalePricePaisa === null) {
+      setError("Enter a sale price before setting sale dates.");
       return;
     }
 
@@ -557,17 +626,14 @@ export default function NewProductPage() {
           short_description: shortDescription.trim() || null,
           description: description.trim() || null,
 
-          price_paisa: Math.round(numericPrice * 100),
+          // Regular discounted selling price.
+          price_paisa: numericRegularPricePaisa,
 
-          compare_at_price_paisa:
-            numericComparePrice === null
-              ? null
-              : Math.round(numericComparePrice * 100),
+          // Original reference price.
+          compare_at_price_paisa: toPaisa(originalPrice),
 
-          sale_price_paisa:
-            numericSalePrice === null
-              ? null
-              : Math.round(numericSalePrice * 100),
+          // Optional scheduled sale override.
+          sale_price_paisa: numericSalePricePaisa,
 
           sale_starts_at: dateToIso(saleStartsAt),
           sale_ends_at: dateToIso(saleEndsAt),
@@ -668,7 +734,9 @@ export default function NewProductPage() {
 
         if (galleryError) throw galleryError;
 
-        const primaryGalleryImage = galleryRows.find((image) => image.is_primary) ?? galleryRows[0];
+        const primaryGalleryImage =
+          galleryRows.find((image) => image.is_primary) ?? galleryRows[0];
+
         const { error: coverImageError } = await supabase
           .from("products")
           .update({ image_url: primaryGalleryImage.image_url })
@@ -698,15 +766,21 @@ export default function NewProductPage() {
       // 4. Save product variants.
       if (variants.length > 0) {
         const variantRows = variants.map((variant, index) => {
+          /*
+           * IMPORTANT:
+           * A blank variant price means the variant inherits the product price.
+           * Save NULL rather than copying the product's current regular price.
+           *
+           * This allows the database order function to apply a scheduled
+           * product-level sale to variants that do not override the price.
+           */
           const variantPrice =
-            variant.price.trim() === ""
-              ? Math.round(numericPrice * 100)
-              : Math.round(Number(variant.price) * 100);
+            variant.price.trim() === "" ? null : toPaisa(variant.price);
 
           const variantCompareAtPrice =
             variant.compareAtPrice.trim() === ""
               ? null
-              : Math.round(Number(variant.compareAtPrice) * 100);
+              : toPaisa(variant.compareAtPrice);
 
           return {
             product_id: product.id,
@@ -1060,7 +1134,7 @@ export default function NewProductPage() {
                             type="button"
                             onClick={() => moveImage(image.id, -1)}
                             disabled={index === 0}
-                            aria-label="Move image left"
+                            aria-label="Move image up"
                             className="flex h-8 w-8 items-center justify-center bg-[#350817]/85 text-[#f1e8d8] hover:bg-[#470d20] disabled:opacity-30"
                           >
                             <ArrowUp size={14} />
@@ -1070,7 +1144,7 @@ export default function NewProductPage() {
                             type="button"
                             onClick={() => moveImage(image.id, 1)}
                             disabled={index === images.length - 1}
-                            aria-label="Move image right"
+                            aria-label="Move image down"
                             className="flex h-8 w-8 items-center justify-center bg-[#350817]/85 text-[#f1e8d8] hover:bg-[#470d20] disabled:opacity-30"
                           >
                             <ArrowDown size={14} />
@@ -1163,54 +1237,113 @@ export default function NewProductPage() {
               number="03"
               eyebrow="PRICING"
               title="The numbers"
-              description="Set your regular price, compare-at price and optional promotional sale."
+              description="Set the original price and discount. AURELIS automatically calculates the regular selling price."
             />
 
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
-                <label className={labelClass}>SELLING PRICE (BDT) *</label>
+                <label className={labelClass}>ORIGINAL PRICE (BDT) *</label>
 
                 <input
                   required
                   type="number"
                   min="0.01"
                   step="0.01"
-                  value={price}
-                  onChange={(event) => setPrice(event.target.value)}
-                  placeholder="2500"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className={labelClass}>
-                  ORIGINAL / COMPARE-AT PRICE
-                </label>
-
-                <input
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={compareAtPrice}
-                  onChange={(event) => setCompareAtPrice(event.target.value)}
-                  placeholder="Optional"
+                  value={originalPrice}
+                  onChange={(event) => setOriginalPrice(event.target.value)}
+                  placeholder="2000"
                   className={inputClass}
                 />
 
                 <p className="mt-2 text-[11px] text-[#350817]/45">
-                  Must be higher than the selling price.
+                  The regular reference price before discounts.
+                </p>
+              </div>
+
+              <div>
+                <label className={labelClass}>DISCOUNT PERCENTAGE (%)</label>
+
+                <div className="relative">
+                  <input
+                    type="number"
+                    min="0"
+                    max="99.99"
+                    step="0.01"
+                    value={discountPercent}
+                    onChange={(event) => setDiscountPercent(event.target.value)}
+                    placeholder="10"
+                    className={`${inputClass} pr-12`}
+                  />
+
+                  <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-[#806d66]">
+                    %
+                  </span>
+                </div>
+
+                <p className="mt-2 text-[11px] text-[#350817]/45">
+                  Enter 0 if this product has no regular discount.
                 </p>
               </div>
             </div>
 
+            <div className="mt-7 rounded-xl border border-[#470d20]/15 bg-[#f8f4ed] p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[9px] tracking-[0.15em] text-[#9b806b]">
+                    AUTOMATICALLY CALCULATED
+                  </p>
+
+                  <p className="mt-2 text-sm text-[#350817]/65">
+                    Regular discounted price
+                  </p>
+                </div>
+
+                <div className="text-right">
+                  <p className="font-serif text-3xl text-[#470d20]">
+                    {originalPrice.trim() && originalPricePaisa > 0
+                      ? formatBdt(regularPricePaisa)
+                      : "৳0.00"}
+                  </p>
+
+                  {originalPricePaisa > 0 &&
+                    regularPricePaisa < originalPricePaisa && (
+                      <p className="mt-1 text-xs text-[#806d66] line-through">
+                        {formatBdt(originalPricePaisa)}
+                      </p>
+                    )}
+                </div>
+              </div>
+
+              {originalPricePaisa > 0 && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#470d20]/10 pt-4 text-xs">
+                  <span className="text-[#350817]/55">Customer savings</span>
+
+                  <span className="font-medium text-[#470d20]">
+                    {formatBdt(originalPricePaisa - regularPricePaisa)}
+                    {numericDiscountPercent > 0 &&
+                      ` · ${numericDiscountPercent}% OFF`}
+                  </span>
+                </div>
+              )}
+            </div>
+
             <div className="mt-8 border-t border-[#470d20]/10 pt-7">
-              <p className="mb-5 font-mono text-[10px] tracking-wider text-[#470d20]">
-                PROMOTIONAL SALE
+              <p className="mb-2 font-mono text-[10px] tracking-wider text-[#470d20]">
+                SCHEDULED SALE
+              </p>
+
+              <p className="mb-5 text-xs leading-5 text-[#350817]/50">
+                Optional temporary promotion. When the sale is active, this
+                price replaces the regular discounted price. The discount
+                displayed to customers will be calculated against the original
+                price.
               </p>
 
               <div className="grid gap-6 sm:grid-cols-2">
                 <div>
-                  <label className={labelClass}>SALE PRICE (BDT)</label>
+                  <label className={labelClass}>
+                    SCHEDULED SALE PRICE (BDT)
+                  </label>
 
                   <input
                     type="number"
@@ -1223,11 +1356,34 @@ export default function NewProductPage() {
                   />
 
                   <p className="mt-2 text-[11px] text-[#350817]/45">
-                    Must not exceed the regular selling price.
+                    Must not exceed the regular discounted price.
                   </p>
                 </div>
 
-                <div />
+                <div className="flex flex-col justify-center rounded-xl border border-[#470d20]/10 bg-[#f8f4ed] p-4">
+                  <p className="font-mono text-[9px] tracking-wider text-[#9b806b]">
+                    SALE PRICE PREVIEW
+                  </p>
+
+                  <p className="mt-2 font-serif text-2xl text-[#470d20]">
+                    {numericSalePricePaisa !== null && numericSalePricePaisa > 0
+                      ? formatBdt(numericSalePricePaisa)
+                      : "Not scheduled"}
+                  </p>
+
+                  {numericSalePricePaisa !== null &&
+                    numericSalePricePaisa > 0 &&
+                    originalPricePaisa > numericSalePricePaisa && (
+                      <p className="mt-1 text-xs text-[#350817]/55">
+                        {Math.round(
+                          ((originalPricePaisa - numericSalePricePaisa) /
+                            originalPricePaisa) *
+                            100,
+                        )}
+                        % total discount from original price
+                      </p>
+                    )}
+                </div>
 
                 <div>
                   <label className={labelClass}>SALE STARTS</label>
@@ -1311,7 +1467,7 @@ export default function NewProductPage() {
 
                 <span className="mt-1 block text-xs text-[#350817]/50">
                   Allow customers to order this product when its stock reaches
-                  zero. This setting is stored for the future checkout inventory
+                  zero. This setting is stored for the checkout inventory
                   workflow.
                 </span>
               </span>

@@ -1,3 +1,4 @@
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import type { Metadata } from "next";
@@ -9,34 +10,31 @@ import { formatPrice } from "@/lib/products";
 
 export const metadata: Metadata = {
   title: "The AURELIS Offers Edit",
-  description: "Discover the AURELIS Offers Edit — a little more, for less.",
+  description:
+    "Explore genuine AURELIS offers and discover products with current discounts.",
 };
 
 async function OffersContent() {
   await connection();
 
   const catalogue = await getStorefrontCatalogue();
-  const products = catalogue.products;
 
-  const offers = [
-    {
-      discount: "10%",
-      title: "Everyday discoveries.",
-      description:
-        "A little something extra for the things that make every day better.",
-    },
-    {
-      discount: "20%",
-      title: "Considered favourites.",
-      description:
-        "Discover pieces that bring something special to your everyday.",
-    },
-    {
-      discount: "30%",
-      title: "Worth the discovery.",
-      description: "A little more to explore across the world of AURELIS.",
-    },
-  ];
+  const offers = catalogue.products
+    .filter(
+      (product) =>
+        (product.discountPercent ?? 0) > 0 &&
+        product.oldPrice != null &&
+        product.oldPrice > product.price,
+    )
+    .sort(
+      (a, b) =>
+        (b.discountPercent ?? 0) - (a.discountPercent ?? 0),
+    );
+
+  const highestDiscount = Math.max(
+    0,
+    ...offers.map((product) => product.discountPercent ?? 0),
+  );
 
   return (
     <main className="min-h-screen bg-[#f8f4ed] text-[#470d20]">
@@ -44,10 +42,10 @@ async function OffersContent() {
       <section className="relative overflow-hidden bg-[#350817] px-5 pt-32 pb-16 text-[#f1e8d8] sm:px-8 sm:pt-36 sm:pb-20 lg:px-16 lg:pb-24">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_20%,rgba(210,190,165,0.13),transparent_42%),linear-gradient(110deg,#350817_0%,#470d20_65%,#350817_100%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_85%_20%,rgba(210,190,165,0.13),transparent_42%),linear-gradient(110deg,#350817_0%,#470d20_65%,#350817_100%)]"
         />
 
-        <div className="mx-auto max-w-[1440px]">
+        <div className="relative mx-auto max-w-[1440px]">
           <div className="mb-10 flex items-center gap-3 font-mono text-[9px] tracking-[0.2em] uppercase text-[#d2bea5]">
             <Link href="/" className="transition-colors hover:text-white">
               Home
@@ -64,25 +62,27 @@ async function OffersContent() {
 
               <h1 className="mt-6 max-w-[900px] font-serif text-6xl leading-[0.95] tracking-[-0.05em] sm:text-7xl lg:text-[104px]">
                 A little more,
-                <span className="block italic text-[#d2bea5]">for less.</span>
+                <span className="block italic text-[#d2bea5]">
+                  for less.
+                </span>
               </h1>
             </div>
 
             <div className="lg:pb-2">
               <p className="font-mono text-[10px] tracking-[0.18em] text-[#d2bea5]">
-                DEMONSTRATION OFFERS
+                CONSIDERED FINDS. REAL SAVINGS.
               </p>
 
               <p className="mt-4 max-w-[390px] text-sm leading-7 text-[#e3d9cc]">
-                Explore the AURELIS offers edit. Thoughtful finds, considered
-                selections, and a little something extra.
+                Discover selected pieces from across AURELIS, with genuine
+                savings already reflected in their prices.
               </p>
 
               <a
                 href="#offers"
                 className="group mt-7 inline-flex items-center gap-3 border-b border-[#d2bea5]/50 pb-2 font-mono text-[9px] tracking-[0.14em] text-[#f1e8d8] transition-colors hover:border-[#f1e8d8]"
               >
-                EXPLORE THE OFFERS
+                EXPLORE CURRENT OFFERS
                 <ArrowRight
                   size={14}
                   className="transition-transform group-hover:translate-x-1"
@@ -93,188 +93,180 @@ async function OffersContent() {
         </div>
       </section>
 
-      {/* OFFER TIERS */}
+      {/* CURRENT OFFERS */}
       <section
         id="offers"
         className="scroll-mt-8 px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28"
       >
         <div className="mx-auto max-w-[1440px]">
-          <div className="max-w-[650px]">
-            <p className="font-mono text-[9px] tracking-[0.2em] text-[#8b6d66]">
-              A LITTLE SOMETHING EXTRA
-            </p>
-
-            <h2 className="mt-4 font-serif text-4xl tracking-[-0.04em] sm:text-5xl">
-              Discover the <span className="italic">offers.</span>
-            </h2>
-
-            <p className="mt-5 text-sm leading-7 text-[#76645d]">
-              Three ways to explore the AURELIS edit. Select an offer to browse
-              the collection.
-            </p>
-          </div>
-
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {offers.map((offer, index) => (
-              <a
-                key={offer.discount}
-                href="#selected-finds"
-                className="group flex min-h-[290px] flex-col justify-between rounded-xl border border-[#470d20]/15 bg-[#f1e8d8] p-7 transition-colors duration-300 hover:bg-[#e8dece] sm:p-9"
-              >
-                <div className="flex items-start justify-between">
-                  <span className="font-mono text-[9px] tracking-[0.15em] text-[#8b6d66]">
-                    OFFER 0{index + 1}
-                  </span>
-
-                  <ArrowUpRight
-                    size={19}
-                    className="text-[#8b6d66] transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
-                  />
-                </div>
-
-                <div>
-                  <p className="font-serif text-6xl tracking-[-0.05em] text-[#470d20] sm:text-7xl">
-                    {offer.discount}
-                    <span className="text-3xl"> OFF</span>
-                  </p>
-
-                  <h3 className="mt-5 font-serif text-2xl">{offer.title}</h3>
-
-                  <p className="mt-3 max-w-[290px] text-sm leading-6 text-[#76645d]">
-                    {offer.description}
-                  </p>
-
-                  <p className="mt-7 font-mono text-[8px] tracking-[0.14em] text-[#79534f]">
-                    EXPLORE THE COLLECTION
-                  </p>
-                </div>
-              </a>
-            ))}
-          </div>
-
-          <p className="mt-6 text-center font-mono text-[8px] tracking-[0.12em] text-[#8b6d66]">
-            DEMONSTRATION OFFERS ONLY — DISCOUNTS ARE NOT CURRENTLY APPLIED TO
-            PRODUCT PRICES.
-          </p>
-        </div>
-      </section>
-
-      {/* SELECTED PRODUCTS */}
-      <section
-        id="selected-finds"
-        className="scroll-mt-8 border-t border-[#470d20]/10 bg-[#f1e8d8] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28"
-      >
-        <div className="mx-auto max-w-[1440px]">
           <div className="flex flex-col justify-between gap-6 border-b border-[#470d20]/15 pb-7 sm:flex-row sm:items-end">
             <div>
               <p className="font-mono text-[9px] tracking-[0.2em] text-[#8b6d66]">
-                THE AURELIS SELECTION
+                A LITTLE SOMETHING EXTRA
               </p>
 
-              <h2 className="mt-3 font-serif text-4xl tracking-[-0.04em] sm:text-5xl">
-                Worth a closer <span className="italic">look.</span>
+              <h2 className="mt-4 font-serif text-4xl tracking-[-0.04em] sm:text-5xl">
+                Discover the <span className="italic">offers.</span>
               </h2>
 
-              <p className="mt-3 text-sm text-[#76645d]">
-                Explore products from across our collection.
+              <p className="mt-5 max-w-[560px] text-sm leading-7 text-[#76645d]">
+                Explore products with current price reductions. Every offer
+                shown here comes directly from the actual product pricing.
               </p>
             </div>
 
-            <Link
-              href="/shop"
-              className="group inline-flex items-center gap-3 font-mono text-[9px] tracking-[0.13em] text-[#470d20]"
-            >
-              VIEW ALL PRODUCTS
-              <ArrowUpRight
-                size={15}
-                className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"
-              />
-            </Link>
+            <div className="flex items-end gap-8">
+              <div>
+                <p className="font-mono text-[8px] tracking-[0.15em] text-[#8b6d66]">
+                  DISCOUNTED PRODUCTS
+                </p>
+                <p className="mt-2 font-serif text-4xl">
+                  {offers.length.toString().padStart(2, "0")}
+                </p>
+              </div>
+
+              {highestDiscount > 0 && (
+                <div>
+                  <p className="font-mono text-[8px] tracking-[0.15em] text-[#8b6d66]">
+                    UP TO
+                  </p>
+                  <p className="mt-2 font-serif text-4xl">
+                    {highestDiscount}%
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
 
           {catalogue.error ? (
-            <div className="py-20 text-center">
-              <h3 className="font-serif text-3xl">We’ll be back shortly.</h3>
+            <div className="py-24 text-center">
+              <h3 className="font-serif text-3xl">
+                We’ll be back shortly.
+              </h3>
               <p className="mt-3 text-sm text-[#76645d]">
                 Our collection is taking a moment to load.
               </p>
             </div>
-          ) : products.length > 0 ? (
-            <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4">
-              {products.map((product, index) => (
-                <article key={product.id} className="group">
-                  <Link href={`/products/${product.slug}`} className="block">
-                    <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#e8dece]">
-                      {product.image ? (
-                        <img
-                          src={product.image}
-                          alt={product.name}
-                          loading={index < 4 ? "eager" : "lazy"}
-                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]"
-                        />
-                      ) : (
-                        <span className="px-5 text-center font-serif text-xl italic text-[#8b6d66]">
-                          AURELIS
-                        </span>
-                      )}
+          ) : offers.length > 0 ? (
+            <>
+              <div className="mt-8 flex items-center justify-between">
+                <p className="font-mono text-[8px] tracking-[0.14em] text-[#8b6d66]">
+                  {offers.length} CURRENT {offers.length === 1 ? "OFFER" : "OFFERS"}
+                </p>
 
-                      {product.badge && (
-                        <span className="absolute top-3 left-3 bg-[#f1e8d8] px-2.5 py-2 font-mono text-[7px] tracking-[0.12em] text-[#470d20] sm:top-4 sm:left-4 sm:text-[8px]">
-                          {product.badge}
-                        </span>
-                      )}
+                <p className="font-mono text-[8px] tracking-[0.14em] text-[#8b6d66]">
+                  SORTED BY BIGGEST SAVING
+                </p>
+              </div>
 
-                      <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#f1e8d8] text-[#470d20] transition-all duration-300 group-hover:rotate-45 sm:right-4 sm:bottom-4 sm:h-10 sm:w-10">
-                        <ArrowUpRight size={16} />
-                      </span>
-                    </div>
-                  </Link>
+              <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4">
+                {offers.map((product, index) => {
+                  const discountPercent = product.discountPercent ?? 0;
+                  const originalPrice = product.oldPrice ?? product.price;
+                  const savings = originalPrice - product.price;
 
-                  <div className="pt-4">
-                    <p className="font-mono text-[7px] tracking-[0.1em] text-[#8b6d66] sm:text-[8px] sm:tracking-[0.13em]">
-                      {product.category.toUpperCase()}
-                    </p>
+                  return (
+                    <article key={product.id} className="group">
+                      <Link
+                        href={`/products/${product.slug}`}
+                        className="block"
+                      >
+                        <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#e8dece]">
+                          {product.image ? (
+                            <img
+                              src={product.image}
+                              alt={product.name}
+                              loading={index < 4 ? "eager" : "lazy"}
+                              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]"
+                            />
+                          ) : (
+                            <span className="px-5 text-center font-serif text-xl italic text-[#8b6d66]">
+                              AURELIS
+                            </span>
+                          )}
 
-                    <Link href={`/products/${product.slug}`}>
-                      <h3 className="mt-1 font-serif text-xl leading-tight text-[#470d20] transition-colors group-hover:text-[#8b6d66] sm:text-2xl">
-                        {product.name}
-                      </h3>
-                    </Link>
+                          <span className="absolute top-3 left-3 bg-[#470d20] px-2.5 py-2 font-mono text-[8px] tracking-[0.1em] text-[#f1e8d8] sm:top-4 sm:left-4 sm:text-[9px]">
+                            {discountPercent}% OFF
+                          </span>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-sm font-semibold text-[#470d20]">
-                        {formatPrice(product.price)}
-                      </span>
+                          <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#f1e8d8] text-[#470d20] transition-all duration-300 group-hover:rotate-45 sm:right-4 sm:bottom-4 sm:h-10 sm:w-10">
+                            <ArrowUpRight size={16} />
+                          </span>
+                        </div>
+                      </Link>
 
-                      {product.oldPrice !== null && (
-                        <span className="text-xs text-[#9a8980] line-through">
-                          {formatPrice(product.oldPrice)}
-                        </span>
-                      )}
-                    </div>
+                      <div className="pt-4">
+                        <p className="font-mono text-[7px] tracking-[0.1em] text-[#8b6d66] sm:text-[8px] sm:tracking-[0.13em]">
+                          {product.category.toUpperCase()}
+                        </p>
 
-                    <p className="mt-2 flex items-center gap-2 text-[9px] text-[#8b6d66]">
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          product.availability === "Available"
-                            ? "bg-[#71866b]"
-                            : "bg-[#a65c52]"
-                        }`}
-                      />
-                      {product.availability}
-                    </p>
-                  </div>
-                </article>
-              ))}
-            </div>
+                        <Link href={`/products/${product.slug}`}>
+                          <h3 className="mt-1 font-serif text-xl leading-tight text-[#470d20] transition-colors group-hover:text-[#8b6d66] sm:text-2xl">
+                            {product.name}
+                          </h3>
+                        </Link>
+
+                        {product.shortDescription && (
+                          <p className="mt-2 line-clamp-2 text-xs leading-5 text-[#76645d]">
+                            {product.shortDescription}
+                          </p>
+                        )}
+
+                        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="text-sm font-semibold text-[#470d20]">
+                            {formatPrice(product.price)}
+                          </span>
+
+                          <span className="text-xs text-[#9a8980] line-through">
+                            {formatPrice(originalPrice)}
+                          </span>
+                        </div>
+
+                        <p className="mt-2 font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
+                          YOU SAVE {formatPrice(savings)}
+                        </p>
+
+                        <p className="mt-2 flex items-center gap-2 text-[9px] text-[#8b6d66]">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              product.availability === "Available"
+                                ? "bg-[#71866b]"
+                                : "bg-[#a65c52]"
+                            }`}
+                          />
+                          {product.availability}
+                        </p>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </>
           ) : (
-            <div className="py-20 text-center">
-              <h3 className="font-serif text-3xl">
+            <div className="py-24 text-center">
+              <p className="font-mono text-[9px] tracking-[0.2em] text-[#8b6d66]">
+                THE AURELIS COLLECTION
+              </p>
+
+              <h3 className="mt-5 font-serif text-3xl sm:text-4xl">
                 Something worth discovering.
               </h3>
-              <p className="mt-3 text-sm text-[#76645d]">
-                Our collection is being prepared. Check back soon.
+
+              <p className="mx-auto mt-4 max-w-[400px] text-sm leading-7 text-[#76645d]">
+                There are no discounted products at the moment. Keep exploring
+                our collection for your next discovery.
               </p>
+
+              <Link
+                href="/shop"
+                className="group mt-8 inline-flex min-h-[48px] items-center justify-center gap-3 rounded-full bg-[#470d20] px-7 py-3 font-mono text-[9px] tracking-[0.13em] text-[#f1e8d8] transition-colors hover:bg-[#64152f]"
+              >
+                EXPLORE THE SHOP
+                <ArrowRight
+                  size={15}
+                  className="transition-transform group-hover:translate-x-1"
+                />
+              </Link>
             </div>
           )}
         </div>
@@ -287,7 +279,8 @@ async function OffersContent() {
         </p>
 
         <h2 className="mx-auto mt-5 max-w-[700px] font-serif text-4xl leading-tight sm:text-5xl">
-          There’s always something <span className="italic">to discover.</span>
+          There’s always something{" "}
+          <span className="italic">to discover.</span>
         </h2>
 
         <Link
