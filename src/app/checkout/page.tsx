@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -67,6 +66,13 @@ const paymentMethods = [
   },
 ];
 
+type VerifiedReward = {
+  code: string;
+  email: string;
+  subtotal: number;
+  discount: number;
+};
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, updateQuantity, removeItem } = useCart();
@@ -76,6 +82,12 @@ export default function CheckoutPage() {
   const [selectedDistrictId, setSelectedDistrictId] = useState("");
   const [selectedPoliceStationId, setSelectedPoliceStationId] = useState("");
   const [rewardCode, setRewardCode] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [verifiedReward, setVerifiedReward] = useState<VerifiedReward | null>(
+    null,
+  );
+  const [verifyingReward, setVerifyingReward] = useState(false);
+  const [rewardMessage, setRewardMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -105,6 +117,77 @@ export default function CheckoutPage() {
     0,
   );
 
+  const rewardIsApplied =
+    verifiedReward !== null &&
+    verifiedReward.code === rewardCode.trim().toUpperCase() &&
+    verifiedReward.email === customerEmail.trim().toLowerCase() &&
+    verifiedReward.subtotal === subtotal;
+
+  const rewardDiscount = rewardIsApplied ? verifiedReward.discount : 0;
+  const estimatedTotal = subtotal - rewardDiscount;
+
+  async function handleVerifyReward() {
+    const code = rewardCode.trim().toUpperCase();
+    const email = customerEmail.trim().toLowerCase();
+
+    setRewardMessage("");
+    setVerifiedReward(null);
+
+    if (!code) {
+      setRewardMessage("Please enter your reward code.");
+      return;
+    }
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setRewardMessage("Please enter a valid checkout email first.");
+      return;
+    }
+
+    if (subtotal <= 0) {
+      setRewardMessage("Your shopping bag is empty.");
+      return;
+    }
+
+    setVerifyingReward(true);
+
+    try {
+      const response = await fetch("/api/rewards/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          rewardCode: code,
+          customerEmail: email,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        setRewardMessage(
+          result.message || "Unable to verify your reward code.",
+        );
+        return;
+      }
+
+      const discount = Math.round(subtotal * 0.3);
+
+      setVerifiedReward({
+        code,
+        email,
+        subtotal,
+        discount,
+      });
+
+      setRewardMessage("Your 30% reward has been applied!");
+    } catch {
+      setRewardMessage("Connection error. Please try again.");
+    } finally {
+      setVerifyingReward(false);
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -122,6 +205,13 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (rewardCode.trim() && !rewardIsApplied) {
+      setErrorMessage(
+        "Please verify your reward code before placing your order.",
+      );
+      return;
+    }
+
     const formData = new FormData(event.currentTarget);
 
     const orderPayload = {
@@ -134,7 +224,7 @@ export default function CheckoutPage() {
       customerNote: String(formData.get("notes") ?? "").trim(),
       deliveryMethod,
       paymentMethod,
-      rewardCode: rewardCode.trim().toUpperCase(),
+      rewardCode: rewardIsApplied ? rewardCode.trim().toUpperCase() : "",
       items: items.map((item) => ({
         productId: item.productId,
         variantId: item.variantId ?? null,
@@ -309,6 +399,12 @@ export default function CheckoutPage() {
                       maxLength={254}
                       autoComplete="email"
                       placeholder="you@example.com"
+                      value={customerEmail}
+                      onChange={(event) => {
+                        setCustomerEmail(event.target.value);
+                        setVerifiedReward(null);
+                        setRewardMessage("");
+                      }}
                       className="w-full rounded-sm border border-[#470d20]/20 bg-white/60 px-4 py-4 text-sm outline-none transition placeholder:text-[#80645b]/60 focus:border-[#470d20]"
                     />
                     <p className="mt-2 text-xs leading-5 text-[#80645b]">
@@ -598,7 +694,7 @@ export default function CheckoutPage() {
 
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || verifyingReward}
                   className="flex w-full items-center justify-center gap-3 rounded-sm bg-[#470d20] px-8 py-5 font-mono text-[10px] tracking-[0.17em] text-[#f1e8d8] transition hover:bg-[#64152f] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? "PLACING YOUR ORDER..." : "PLACE ORDER"}
@@ -699,26 +795,61 @@ export default function CheckoutPage() {
                   REVIEW REWARD CODE
                 </label>
 
-                <input
-                  id="rewardCode"
-                  name="rewardCode"
-                  type="text"
-                  maxLength={64}
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={rewardCode}
-                  onChange={(event) =>
-                    setRewardCode(event.target.value.toUpperCase())
-                  }
-                  placeholder="Enter your reward code"
-                  disabled={submitting}
-                  className="w-full rounded-sm border border-[#470d20]/20 bg-white px-4 py-3 text-sm uppercase tracking-wider outline-none transition placeholder:normal-case placeholder:tracking-normal placeholder:text-[#80645b]/60 focus:border-[#470d20] disabled:opacity-60"
-                />
+                <div className="flex gap-2">
+                  <input
+                    id="rewardCode"
+                    name="rewardCode"
+                    type="text"
+                    maxLength={64}
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={rewardCode}
+                    onChange={(event) => {
+                      setRewardCode(event.target.value.toUpperCase());
+                      setVerifiedReward(null);
+                      setRewardMessage("");
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        void handleVerifyReward();
+                      }
+                    }}
+                    placeholder="Enter your reward code"
+                    disabled={submitting || verifyingReward}
+                    className="min-w-0 flex-1 rounded-sm border border-[#470d20]/20 bg-white px-3 py-3 text-sm uppercase tracking-wider outline-none transition placeholder:normal-case placeholder:tracking-normal placeholder:text-[#80645b]/60 focus:border-[#470d20] disabled:opacity-60"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => void handleVerifyReward()}
+                    disabled={
+                      submitting || verifyingReward || !rewardCode.trim()
+                    }
+                    className="shrink-0 rounded-sm bg-[#470d20] px-4 py-3 font-mono text-[9px] tracking-wider text-[#f1e8d8] transition hover:bg-[#64152f] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {verifyingReward
+                      ? "CHECKING..."
+                      : rewardIsApplied
+                        ? "APPLIED"
+                        : "VERIFY"}
+                  </button>
+                </div>
+
+                {rewardMessage && (
+                  <p
+                    role="status"
+                    className={`mt-3 text-xs leading-5 ${
+                      rewardIsApplied ? "text-green-800" : "text-red-800"
+                    }`}
+                  >
+                    {rewardMessage}
+                  </p>
+                )}
 
                 <p className="mt-3 text-xs leading-5 text-[#80645b]">
                   Get 30% off your product subtotal. Delivery charges are
-                  excluded. Your code is verified and redeemed when you place
-                  your order, using the email registered to the reward.
+                  excluded. Use the email address registered to your reward.
                 </p>
               </div>
 
@@ -729,6 +860,15 @@ export default function CheckoutPage() {
                     {formatPrice(subtotal)}
                   </span>
                 </div>
+
+                {rewardIsApplied && (
+                  <div className="flex justify-between gap-4 text-green-800">
+                    <span>Review reward (30% OFF)</span>
+                    <span className="font-medium tabular-nums">
+                      -{formatPrice(rewardDiscount)}
+                    </span>
+                  </div>
+                )}
 
                 <div className="flex justify-between gap-4">
                   <span className="text-[#80645b]">Delivery fee</span>
@@ -743,12 +883,14 @@ export default function CheckoutPage() {
                   <div className="flex items-center justify-between">
                     <span className="font-serif text-xl">Estimated total</span>
                     <span className="font-serif text-2xl tabular-nums">
-                      {formatPrice(subtotal)}
+                      {formatPrice(estimatedTotal)}
                     </span>
                   </div>
+
                   <p className="mt-2 text-right text-[10px] text-[#80645b]">
-                    Final discount and delivery fee confirmed at order
-                    placement
+                    {rewardIsApplied
+                      ? "30% reward discount applied. Delivery fee confirmed separately."
+                      : "Delivery fee confirmed separately."}
                   </p>
                 </div>
               </div>
