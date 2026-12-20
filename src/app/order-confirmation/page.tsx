@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { CheckCircle2, ArrowRight, ShoppingBag } from "lucide-react";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type ConfirmationPageProps = {
   searchParams: Promise<{
@@ -8,6 +9,22 @@ type ConfirmationPageProps = {
     payment?: string;
   }>;
 };
+
+type OrderSummary = {
+  order_number: string;
+  subtotal_paisa: number;
+  discount_paisa: number | null;
+  delivery_fee_paisa: number;
+  total_paisa: number;
+  payment_status: string;
+};
+
+function formatMoney(paisa: number) {
+  return `৳${(paisa / 100).toLocaleString("en-BD", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
 function ConfirmationFallback() {
   return (
@@ -31,7 +48,6 @@ async function OrderConfirmationContent({
 }: ConfirmationPageProps) {
   const params = await searchParams;
   const orderNumber = params.order;
-  const paymentStatus = params.payment;
 
   if (!orderNumber) {
     return (
@@ -60,7 +76,32 @@ async function OrderConfirmationContent({
     );
   }
 
-  const isCod = paymentStatus === "unpaid";
+  let orderSummary: OrderSummary | null = null;
+
+  try {
+    const supabase = createAdminClient();
+
+    const { data, error } = await supabase
+      .from("orders")
+      .select(
+        "order_number, subtotal_paisa, discount_paisa, delivery_fee_paisa, total_paisa, payment_status",
+      )
+      .eq("order_number", orderNumber)
+      .maybeSingle();
+
+    if (!error && data) {
+      orderSummary = data as OrderSummary;
+    }
+  } catch {
+    // Keep the confirmation page usable if the summary cannot be loaded.
+  }
+
+  const isCod = (orderSummary?.payment_status ?? params.payment) === "unpaid";
+
+  const subtotal = Number(orderSummary?.subtotal_paisa ?? 0);
+  const discount = Number(orderSummary?.discount_paisa ?? 0);
+  const deliveryFee = Number(orderSummary?.delivery_fee_paisa ?? 0);
+  const total = Number(orderSummary?.total_paisa ?? 0);
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#f8f4ed] px-5 pt-32 pb-12 text-[#470d20] sm:px-6">
@@ -96,6 +137,66 @@ async function OrderConfirmationContent({
           </p>
         </div>
 
+        {orderSummary && (
+          <div className="mt-6 rounded-xl border border-[#470d20]/10 bg-white p-5 text-left sm:p-6">
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="font-serif text-xl text-[#470d20]">
+                Order summary
+              </h2>
+
+              {discount > 0 && (
+                <span className="rounded-full bg-[#f1e8d8] px-3 py-1.5 font-mono text-[9px] font-bold tracking-wider text-[#64152f]">
+                  30% REWARD APPLIED
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-4 text-sm">
+              <div className="flex items-center justify-between gap-4 text-[#80645b]">
+                <span>Product subtotal</span>
+                <span className="font-medium text-[#470d20]">
+                  {formatMoney(subtotal)}
+                </span>
+              </div>
+
+              {discount > 0 && (
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-[#64152f]">Review reward discount</span>
+                  <span className="font-semibold text-[#64152f]">
+                    −{formatMoney(discount)}
+                  </span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-4 text-[#80645b]">
+                <span>Delivery fee</span>
+                <span className="font-medium text-[#470d20]">
+                  {deliveryFee > 0
+                    ? formatMoney(deliveryFee)
+                    : "To be confirmed"}
+                </span>
+              </div>
+
+              <div className="border-t border-[#470d20]/10 pt-4">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="font-serif text-lg font-semibold text-[#470d20]">
+                    Order total
+                  </span>
+                  <span className="font-serif text-xl font-semibold text-[#470d20]">
+                    {formatMoney(total)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {deliveryFee === 0 && (
+              <p className="mt-4 text-xs leading-6 text-[#80645b]">
+                Delivery charges will be confirmed separately.
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="mt-8 rounded-xl bg-[#f8f4ed] p-5 text-left sm:p-6">
           <h2 className="font-serif text-xl text-[#470d20]">
             What happens next?
@@ -105,11 +206,6 @@ async function OrderConfirmationContent({
             {isCod
               ? "Your order is recorded with Cash on Delivery selected. Our team will review it and confirm the delivery details."
               : "Your order is recorded, but your payment is still pending. Our team will provide the payment instructions and confirm your order."}
-          </p>
-
-          <p className="mt-3 text-sm leading-7 text-[#80645b]">
-            Delivery charges are not included in the displayed subtotal and will
-            be confirmed separately.
           </p>
 
           <p className="mt-3 text-sm leading-7 text-[#80645b]">
