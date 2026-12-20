@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -74,6 +75,7 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [selectedDistrictId, setSelectedDistrictId] = useState("");
   const [selectedPoliceStationId, setSelectedPoliceStationId] = useState("");
+  const [rewardCode, setRewardCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -132,6 +134,7 @@ export default function CheckoutPage() {
       customerNote: String(formData.get("notes") ?? "").trim(),
       deliveryMethod,
       paymentMethod,
+      rewardCode: rewardCode.trim().toUpperCase(),
       items: items.map((item) => ({
         productId: item.productId,
         variantId: item.variantId ?? null,
@@ -310,7 +313,8 @@ export default function CheckoutPage() {
                     />
                     <p className="mt-2 text-xs leading-5 text-[#80645b]">
                       Use an email you can access. It will be needed to verify
-                      your order when submitting a product review.
+                      your order when submitting a product review. Reward codes
+                      must also be redeemed using their registered email.
                     </p>
                   </div>
                 </div>
@@ -687,6 +691,37 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
+              <div className="mt-8 rounded-sm border border-[#470d20]/15 bg-white/50 p-5">
+                <label
+                  htmlFor="rewardCode"
+                  className="mb-3 block font-mono text-[10px] tracking-[0.15em]"
+                >
+                  REVIEW REWARD CODE
+                </label>
+
+                <input
+                  id="rewardCode"
+                  name="rewardCode"
+                  type="text"
+                  maxLength={64}
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={rewardCode}
+                  onChange={(event) =>
+                    setRewardCode(event.target.value.toUpperCase())
+                  }
+                  placeholder="Enter your reward code"
+                  disabled={submitting}
+                  className="w-full rounded-sm border border-[#470d20]/20 bg-white px-4 py-3 text-sm uppercase tracking-wider outline-none transition placeholder:normal-case placeholder:tracking-normal placeholder:text-[#80645b]/60 focus:border-[#470d20] disabled:opacity-60"
+                />
+
+                <p className="mt-3 text-xs leading-5 text-[#80645b]">
+                  Get 30% off your product subtotal. Delivery charges are
+                  excluded. Your code is verified and redeemed when you place
+                  your order, using the email registered to the reward.
+                </p>
+              </div>
+
               <div className="mt-8 space-y-4 text-sm">
                 <div className="flex justify-between">
                   <span className="text-[#80645b]">Subtotal</span>
@@ -712,7 +747,8 @@ export default function CheckoutPage() {
                     </span>
                   </div>
                   <p className="mt-2 text-right text-[10px] text-[#80645b]">
-                    Delivery fee not included
+                    Final discount and delivery fee confirmed at order
+                    placement
                   </p>
                 </div>
               </div>

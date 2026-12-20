@@ -23,6 +23,7 @@ type CheckoutBody = {
   deliveryMethod?: string;
   paymentMethod?: string;
   customerNote?: string;
+  rewardCode?: string;
   items?: CheckoutItem[];
 };
 
@@ -50,6 +51,16 @@ export async function POST(request: Request) {
     const customerEmail = body.customerEmail?.trim().toLowerCase() ?? "";
     const deliveryAddress = body.deliveryAddress?.trim() ?? "";
     const customerNote = body.customerNote?.trim() ?? "";
+
+    if (body.rewardCode !== undefined && typeof body.rewardCode !== "string") {
+      return errorResponse("Please enter a valid reward code.");
+    }
+
+    const rewardCode = body.rewardCode?.trim().toUpperCase() ?? "";
+
+    if (rewardCode.length > 64) {
+      return errorResponse("Your reward code is too long.");
+    }
 
     const districtId = Number(body.districtId);
     const policeStationId = Number(body.policeStationId);
@@ -163,23 +174,39 @@ export async function POST(request: Request) {
 
     const supabase = createAdminClient();
 
-    const { data, error } = await supabase.rpc("create_storefront_order", {
-      p_customer_name: customerName,
-      p_customer_phone: customerPhone,
-      p_customer_email: customerEmail,
-      p_delivery_address: deliveryAddress,
-      p_district_name: district.name,
-      p_district_id: districtId,
-      p_police_station_name: policeStation.name,
-      p_police_station_id: policeStationId,
-      p_delivery_method: body.deliveryMethod,
-      p_payment_method: paymentMethod,
-      p_customer_note: customerNote || null,
-      p_items: items,
-    });
+    const { data, error } = await supabase.rpc(
+      "create_storefront_order_with_reward",
+      {
+        p_customer_name: customerName,
+        p_customer_phone: customerPhone,
+        p_customer_email: customerEmail,
+        p_delivery_address: deliveryAddress,
+        p_district_name: district.name,
+        p_district_id: districtId,
+        p_police_station_name: policeStation.name,
+        p_police_station_id: policeStationId,
+        p_delivery_method: body.deliveryMethod,
+        p_payment_method: paymentMethod,
+        p_customer_note: customerNote || null,
+        p_items: items,
+        p_reward_code: rewardCode || null,
+      },
+    );
 
     if (error) {
       console.error("Storefront order creation failed:", error);
+
+      const databaseMessage = error.message ?? "";
+
+      if (
+        databaseMessage.includes("REWARD_CODE_INVALID") ||
+        databaseMessage.includes("REWARD_CODE_ALREADY_USED")
+      ) {
+        return errorResponse(
+          "This reward code is invalid, already redeemed, or does not belong to this email address. Please check your code and checkout email.",
+          400,
+        );
+      }
 
       return errorResponse(
         "We couldn't place your order. Please check product availability and try again.",
@@ -193,6 +220,8 @@ export async function POST(request: Request) {
       subtotal_paisa?: number;
       delivery_fee_paisa?: number;
       total_paisa?: number;
+      discount_paisa?: number;
+      reward_code?: string | null;
       payment_status?: string;
     } | null;
 
@@ -211,7 +240,9 @@ export async function POST(request: Request) {
         orderNumber: order.order_number,
         subtotalPaisa: order.subtotal_paisa,
         deliveryFeePaisa: order.delivery_fee_paisa,
+        discountPaisa: order.discount_paisa ?? 0,
         totalPaisa: order.total_paisa,
+        rewardCode: order.reward_code ?? null,
         paymentStatus: order.payment_status,
       },
     });
