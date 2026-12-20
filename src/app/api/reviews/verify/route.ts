@@ -29,24 +29,18 @@ function jsonResponse(
 }
 
 function getClientIp(request: Request) {
-  // Vercel overwrites this header with the visitor's forwarded IP.
   const forwardedFor = request.headers.get("x-forwarded-for");
 
   if (forwardedFor) {
     const ip = forwardedFor.split(",")[0]?.trim();
 
-    if (ip) {
-      return ip;
-    }
+    if (ip) return ip;
   }
 
   const realIp = request.headers.get("x-real-ip")?.trim();
 
-  if (realIp) {
-    return realIp;
-  }
+  if (realIp) return realIp;
 
-  // Local development fallback only.
   if (process.env.NODE_ENV !== "production") {
     return "development-local";
   }
@@ -64,10 +58,6 @@ function isValidEmail(email: string) {
 
 export async function POST(request: Request) {
   try {
-    // ---------------------------------------------------------
-    // 1. Rate limit the visitor IP before processing the body.
-    // ---------------------------------------------------------
-
     const ip = getClientIp(request);
 
     if (!ip) {
@@ -97,10 +87,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // ---------------------------------------------------------
-    // 2. Parse the request body.
-    // ---------------------------------------------------------
-
     let body: VerifyRequest;
 
     try {
@@ -115,11 +101,13 @@ export async function POST(request: Request) {
       );
     }
 
-    // Honeypot: silently accept bot submissions.
+    // Silently accept bot submissions.
     if (typeof body.website === "string" && body.website.trim().length > 0) {
       return jsonResponse({
         success: true,
         items: [],
+        rewardProgress: null,
+        rewardCodes: [],
         message: "No eligible products were found.",
       });
     }
@@ -129,10 +117,6 @@ export async function POST(request: Request) {
 
     const email =
       typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-
-    // ---------------------------------------------------------
-    // 3. Rate limit the normalized order/email combination.
-    // ---------------------------------------------------------
 
     if (
       orderNumber.length > 0 &&
@@ -158,10 +142,6 @@ export async function POST(request: Request) {
       }
     }
 
-    // ---------------------------------------------------------
-    // 4. Validate the supplied details.
-    // ---------------------------------------------------------
-
     if (!orderNumber || orderNumber.length > 100 || !isValidEmail(email)) {
       return jsonResponse(
         {
@@ -172,16 +152,9 @@ export async function POST(request: Request) {
       );
     }
 
-    // ---------------------------------------------------------
-    // 5. Find eligible purchased products through the RPC.
-    // ---------------------------------------------------------
-
     const supabase = createAdminClient();
 
-    // ---------------------------------------------------------
-    // 5. Verify the delivered order and retrieve reward progress.
-    // ---------------------------------------------------------
-
+    // Verify the delivered order and retrieve reward progress.
     const { data: rewardData, error: rewardError } = await supabase.rpc(
       "get_review_reward_progress",
       {
@@ -202,13 +175,12 @@ export async function POST(request: Request) {
       );
     }
 
-    // No returned row means the order/email combination did not
-    // match a delivered order.
     if (!rewardData || rewardData.length === 0) {
       return jsonResponse({
         success: true,
         items: [],
         rewardProgress: null,
+        rewardCodes: [],
         message: "No eligible products were found for review.",
       });
     }
@@ -218,10 +190,58 @@ export async function POST(request: Request) {
       rewardsEarned: rewardData[0].rewards_earned,
     };
 
-    // ---------------------------------------------------------
-    // 6. Find eligible purchased products through the RPC.
-    // ---------------------------------------------------------
+    // Retrieve reward codes only after successful order verification.
+    const { data: account, error: accountError } = await supabase
+      .from("review_reward_accounts")
+      .select("id")
+      .eq("email_normalized", email)
+      .maybeSingle();
 
+    if (accountError) {
+      console.error("Review reward account lookup failed:", accountError);
+
+      return jsonResponse(
+        {
+          success: false,
+          message:
+            "We couldn't retrieve your rewards right now. Please try again.",
+        },
+        500,
+      );
+    }
+
+    let rewardCodes: {
+      id: string;
+      code: string;
+      cycle_number: number;
+      issued_at: string;
+      redeemed_at: string | null;
+    }[] = [];
+
+    if (account) {
+      const { data: codes, error: codesError } = await supabase
+        .from("review_reward_codes")
+        .select("id, code, cycle_number, issued_at, redeemed_at")
+        .eq("account_id", account.id)
+        .order("issued_at", { ascending: false });
+
+      if (codesError) {
+        console.error("Review reward codes lookup failed:", codesError);
+
+        return jsonResponse(
+          {
+            success: false,
+            message:
+              "We couldn't retrieve your rewards right now. Please try again.",
+          },
+          500,
+        );
+      }
+
+      rewardCodes = codes ?? [];
+    }
+
+    // Retrieve eligible purchased products.
     const { data, error } = await supabase.rpc("get_reviewable_order_items", {
       p_order_number: orderNumber,
       p_email: email,
@@ -257,6 +277,7 @@ export async function POST(request: Request) {
       success: true,
       items,
       rewardProgress,
+      rewardCodes,
       ...(items.length === 0
         ? { message: "No eligible products were found for review." }
         : {}),

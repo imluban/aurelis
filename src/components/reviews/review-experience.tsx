@@ -4,7 +4,9 @@ import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import {
   ArrowRight,
+  Check,
   CheckCircle2,
+  Copy,
   LockKeyhole,
   PackageCheck,
   ShieldCheck,
@@ -24,6 +26,14 @@ type ReviewDraft = {
   body: string;
 };
 
+type RewardCode = {
+  id: string;
+  code: string;
+  cycle_number: number;
+  issued_at: string;
+  redeemed_at: string | null;
+};
+
 const emptyDraft: ReviewDraft = {
   rating: 5,
   title: "",
@@ -38,10 +48,14 @@ export default function ReviewExperience() {
   const [drafts, setDrafts] = useState<Record<string, ReviewDraft>>({});
   const [submitted, setSubmitted] = useState<string[]>([]);
   const [verified, setVerified] = useState(false);
+
   const [rewardProgress, setRewardProgress] = useState<{
     progressCount: number;
     rewardsEarned: number;
   } | null>(null);
+
+  const [rewardCodes, setRewardCodes] = useState<RewardCode[]>([]);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const [verifying, setVerifying] = useState(false);
   const [submitting, setSubmitting] = useState<string | null>(null);
@@ -60,6 +74,21 @@ export default function ReviewExperience() {
     }));
   }
 
+  async function copyRewardCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+
+      window.setTimeout(() => {
+        setCopiedCode((current) => (current === code ? null : current));
+      }, 2000);
+    } catch {
+      setVerifyError(
+        "We couldn't copy the reward code. Please select and copy it manually.",
+      );
+    }
+  }
+
   async function verifyOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -71,6 +100,8 @@ export default function ReviewExperience() {
     setSubmitErrors({});
     setVerified(false);
     setRewardProgress(null);
+    setRewardCodes([]);
+    setCopiedCode(null);
 
     setVerifying(true);
 
@@ -100,7 +131,13 @@ export default function ReviewExperience() {
         ? result.items
         : [];
 
+      const validRewardCodes: RewardCode[] = Array.isArray(result.rewardCodes)
+        ? result.rewardCodes
+        : [];
+
       setItems(eligibleItems);
+      setRewardCodes(validRewardCodes);
+
       setRewardProgress(
         result.rewardProgress &&
           typeof result.rewardProgress.progressCount === "number"
@@ -110,6 +147,7 @@ export default function ReviewExperience() {
             }
           : null,
       );
+
       setVerified(true);
 
       if (eligibleItems.length === 0) {
@@ -172,7 +210,7 @@ export default function ReviewExperience() {
           rating: draft.rating,
           title: draft.title.trim(),
           body: draft.body.trim(),
-          website: "",
+          website,
         }),
       });
 
@@ -187,7 +225,11 @@ export default function ReviewExperience() {
         return;
       }
 
-      setSubmitted((current) => [...current, item.orderItemId]);
+      setSubmitted((current) =>
+        current.includes(item.orderItemId)
+          ? current
+          : [...current, item.orderItemId],
+      );
     } catch {
       setSubmitErrors((current) => ({
         ...current,
@@ -201,6 +243,12 @@ export default function ReviewExperience() {
 
   const completedCount = submitted.length;
   const remainingCount = items.length - completedCount;
+  const availableRewardCodes = rewardCodes.filter(
+    (reward) => !reward.redeemed_at,
+  );
+  const redeemedRewardCodes = rewardCodes.filter((reward) =>
+    Boolean(reward.redeemed_at),
+  );
 
   return (
     <main className="min-h-screen bg-[#f8f4ed] text-[#470d20]">
@@ -304,13 +352,11 @@ export default function ReviewExperience() {
               <p className="mt-2 text-[11px] text-[#76645d]">
                 {rewardProgress.progressCount === 0
                   ? "Your next approved review will begin filling your reward circle."
-                  : rewardProgress.progressCount === 5
-                    ? "Your reward cycle is complete."
-                    : `${5 - rewardProgress.progressCount} more approved ${
-                        5 - rewardProgress.progressCount === 1
-                          ? "review"
-                          : "reviews"
-                      } until your reward.`}
+                  : `${5 - rewardProgress.progressCount} more approved ${
+                      5 - rewardProgress.progressCount === 1
+                        ? "review"
+                        : "reviews"
+                    } until your next reward.`}
               </p>
 
               {rewardProgress.rewardsEarned > 0 && (
@@ -455,6 +501,8 @@ export default function ReviewExperience() {
                     setItems([]);
                     setSubmitted([]);
                     setRewardProgress(null);
+                    setRewardCodes([]);
+                    setCopiedCode(null);
                     setVerifyMessage("");
                     setVerifyError("");
                   }}
@@ -463,6 +511,123 @@ export default function ReviewExperience() {
                   USE ANOTHER ORDER
                 </button>
               </div>
+
+              {/* Reward codes */}
+              {rewardCodes.length > 0 && (
+                <section className="mb-10 rounded-2xl border border-[#b9a58a]/40 bg-white/80 p-6 shadow-[0_15px_50px_rgba(53,8,23,0.04)] sm:p-8">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eee5d8] text-[#470d20]">
+                      <Star size={18} />
+                    </div>
+
+                    <div>
+                      <p className="font-mono text-[9px] tracking-[0.18em] text-[#9b806b]">
+                        YOUR AURELIS REWARDS
+                      </p>
+                      <h3 className="mt-1 font-display text-2xl">
+                        Your reward codes.
+                      </h3>
+                      <p className="mt-2 text-xs leading-6 text-[#76645d]">
+                        Each reward gives you 30% off your product subtotal.
+                        Delivery charges are excluded.
+                      </p>
+                    </div>
+                  </div>
+
+                  {availableRewardCodes.length > 0 && (
+                    <div className="mt-6 space-y-3">
+                      {availableRewardCodes.map((reward) => (
+                        <div
+                          key={reward.id}
+                          className="flex flex-col gap-4 rounded-xl border border-[#470d20]/10 bg-[#f8f4ed] p-4 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="rounded-full bg-[#470d20] px-2.5 py-1 text-[9px] font-semibold tracking-[0.1em] text-[#f8f4ed]">
+                                30% OFF
+                              </span>
+                              <span className="text-[9px] tracking-[0.1em] text-[#8b7b70]">
+                                REWARD #{reward.cycle_number}
+                              </span>
+                            </div>
+
+                            <p className="mt-3 font-mono text-lg font-semibold tracking-[0.12em]">
+                              {reward.code}
+                            </p>
+
+                            <p className="mt-1 text-[10px] text-[#8b7b70]">
+                              Issued{" "}
+                              {new Date(reward.issued_at).toLocaleDateString(
+                                "en-GB",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                },
+                              )}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => copyRewardCode(reward.code)}
+                            className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#470d20] px-5 py-3 text-[10px] font-semibold tracking-[0.12em] text-[#f8f4ed] transition hover:bg-[#64152f]"
+                          >
+                            {copiedCode === reward.code ? (
+                              <>
+                                <Check size={14} />
+                                COPIED
+                              </>
+                            ) : (
+                              <>
+                                <Copy size={14} />
+                                COPY CODE
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {redeemedRewardCodes.length > 0 && (
+                    <div className="mt-6">
+                      <p className="mb-3 font-mono text-[9px] tracking-[0.16em] text-[#9b806b]">
+                        PREVIOUSLY REDEEMED
+                      </p>
+
+                      <div className="space-y-2">
+                        {redeemedRewardCodes.map((reward) => (
+                          <div
+                            key={reward.id}
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#470d20]/10 bg-[#eee5d8]/60 px-4 py-3"
+                          >
+                            <div>
+                              <p className="font-mono text-sm tracking-[0.1em] text-[#76645d] line-through">
+                                {reward.code}
+                              </p>
+                              <p className="mt-1 text-[9px] text-[#8b7b70]">
+                                Reward #{reward.cycle_number}
+                              </p>
+                            </div>
+
+                            <span className="rounded-full bg-[#e3d8c9] px-3 py-1.5 text-[9px] font-semibold tracking-[0.1em] text-[#76645d]">
+                              REDEEMED
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {availableRewardCodes.length === 0 && (
+                    <p className="mt-5 rounded-xl bg-[#eee5d8] px-4 py-3 text-xs leading-6 text-[#76645d]">
+                      You don&apos;t have an unused reward code at the moment.
+                      Keep sharing your experiences to earn your next reward.
+                    </p>
+                  )}
+                </section>
+              )}
 
               {verifyMessage && (
                 <div className="rounded-2xl border border-[#470d20]/10 bg-white/70 px-6 py-8 text-center">
@@ -481,7 +646,7 @@ export default function ReviewExperience() {
                 <>
                   <div className="mb-8 flex items-center justify-between rounded-xl bg-[#eee5d8] px-5 py-4">
                     <span className="text-[10px] font-semibold tracking-[0.12em]">
-                      REVIEW PROGRESS
+                      REVIEWS SUBMITTED
                     </span>
                     <span className="font-mono text-xs">
                       {completedCount} / {items.length}
@@ -710,7 +875,8 @@ export default function ReviewExperience() {
                       </h3>
                       <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#f1e8d8]/75">
                         Your reviews have been submitted successfully and are
-                        now awaiting our team&apos;s approval.
+                        now awaiting our team&apos;s approval. Your reward
+                        progress will update as reviews are approved.
                       </p>
                     </div>
                   )}
