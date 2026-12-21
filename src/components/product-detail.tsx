@@ -673,14 +673,14 @@ export default function ProductDetail({
               </Link>
             </div>
 
-            <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6">
+            <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-12">
               {relatedProducts.map((item) => (
                 <Link
                   href={`/products/${item.slug}`}
                   key={item.id}
                   className="group min-w-0"
                 >
-                  <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-xl bg-[#470d20]">
+                  <div className="relative aspect-square overflow-hidden rounded-xl bg-[#470d20]">
                     {item.image ? (
                       <img
                         src={item.image}
@@ -689,43 +689,51 @@ export default function ProductDetail({
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                       />
                     ) : (
-                      <span className="font-serif text-xl italic text-[#d2bea5]">
-                        AURELIS
-                      </span>
+                      <div className="flex h-full items-center justify-center">
+                        <span className="font-serif text-3xl italic text-[#d2bea5]">
+                          AURELIS
+                        </span>
+                      </div>
                     )}
 
-                    {item.discountPercent && item.discountPercent > 0 && (
-                      <span className="absolute top-3 left-3 bg-[#f1e8d8] px-2.5 py-2 font-mono text-[8px] tracking-[0.1em] text-[#470d20]">
-                        {item.discountPercent}% OFF
-                      </span>
-                    )}
+                    {item.discountPercent != null &&
+                      item.discountPercent > 0 && (
+                        <span className="absolute top-3 left-3 rounded-full bg-[#f8f4ed] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#470d20]">
+                          {item.discountPercent}% OFF
+                        </span>
+                      )}
+
+                    <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#f8f4ed] text-[#470d20] opacity-0 transition-all duration-300 group-hover:opacity-100">
+                      <ArrowUpRight size={16} />
+                    </span>
                   </div>
 
-                  <p className="mt-4 font-mono text-[7px] tracking-[0.12em] text-[#d2bea5] sm:text-[8px]">
-                    {item.category.toUpperCase()}
-                  </p>
+                  <div className="mt-4">
+                    <p className="font-mono text-[8px] tracking-[0.15em] text-[#d2bea5] uppercase">
+                      {item.category}
+                    </p>
 
-                  <div className="mt-2 flex items-start justify-between gap-2">
-                    <h3 className="font-serif text-xl sm:text-2xl">
+                    <h3 className="mt-2 font-serif text-lg leading-tight text-[#f8f4ed] transition-colors group-hover:text-[#e2cdb4] sm:text-xl">
                       {item.name}
                     </h3>
 
-                    <ArrowUpRight
-                      size={15}
-                      className="mt-1 shrink-0 text-[#d2bea5] transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"
-                    />
-                  </div>
-
-                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-xs text-[#f1e8d8]">
-                      {formatPrice(item.price)}
-                    </span>
-
-                    {item.oldPrice !== null && (
-                      <span className="text-[10px] text-[#b9a58a] line-through">
-                        {formatPrice(item.oldPrice)}
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-[#f8f4ed]">
+                        {formatPrice(item.price)}
                       </span>
-                    )}
+
+                      {item.oldPrice != null && item.oldPrice > item.price && (
+                        <>
+                          <span className="text-xs text-[#b9a58a] line-through">
+                            {formatPrice(item.oldPrice)}
+                          </span>
+
+                          <span className="font-mono text-[8px] tracking-[0.08em] text-[#d2bea5]">
+                            SAVE {formatPrice(item.oldPrice - item.price)}
+                          </span>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </Link>
               ))}

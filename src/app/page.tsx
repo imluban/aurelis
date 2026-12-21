@@ -156,11 +156,13 @@ function ProductCard({
               </span>
             )}
 
-            {discountPercent > 0 && (
-              <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
-                SAVE {discountPercent}%
-              </span>
-            )}
+            {discountPercent > 0 &&
+              product.oldPrice != null &&
+              product.oldPrice > product.price && (
+                <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
+                  SAVE {formatPrice(product.oldPrice - product.price)}
+                </span>
+              )}
           </div>
         </div>
       </Link>

@@ -204,9 +204,9 @@ export default function StorefrontFooter() {
                   <span className={footerMetaClass}>BUILT BY</span>
 
                   <a
-                    href="https://instagram.com/laxonhq"
+                    href="https://instagram.com/laxonco"
                     aria-label="LAXON"
-                    className="relative ml-3 inline-flex translate-x-[-6.5px] -translate-y-[0.3px] items-center transition-opacity duration-300 hover:opacity-70"
+                    className="relative ml-3 inline-flex translate-x-[-6.5px] -translate-y-[0.6px] items-center transition-opacity duration-300 hover:opacity-70"
                   >
                     <Image
                       src="/laxon-logo.png"
