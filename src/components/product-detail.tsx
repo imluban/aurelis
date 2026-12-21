@@ -7,6 +7,8 @@ import ProductReviews from "@/components/product-reviews";
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowDown,
+  ArrowUp,
   ArrowUpRight,
   Check,
   ChevronLeft,
@@ -38,6 +40,7 @@ export default function ProductDetail({
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [added, setAdded] = useState(false);
   const [message, setMessage] = useState("");
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
 
   const selectedVariant =
     variants.find((variant) => variant.id === selectedVariantId) ?? null;
@@ -158,7 +161,7 @@ export default function ProductDetail({
   return (
     <main className="min-h-screen bg-[#f8f4ed] text-[#470d20]">
       {/* BREADCRUMB */}
-      <div className="mx-auto max-w-[1440px] px-5 pt-24 sm:px-8 sm:pt-28 lg:px-16">
+      <div className="mx-auto max-w-[1440px] px-5 pt-32 sm:px-8 sm:pt-36 lg:px-16">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[9px] tracking-[0.13em] text-[#8b6d66]">
           <Link href="/" className="transition-colors hover:text-[#470d20]">
             HOME
@@ -359,9 +362,36 @@ export default function ProductDetail({
           {/* DESCRIPTION */}
           {product.description && (
             <div className="mt-8">
-              <p className="max-w-[520px] whitespace-pre-line text-sm leading-8 text-[#76645d]">
-                {product.description}
-              </p>
+              <div className="relative">
+                <p
+                  className={`max-w-[520px] whitespace-pre-line text-sm leading-8 text-[#76645d] ${
+                    descriptionExpanded ? "" : "line-clamp-5"
+                  }`}
+                >
+                  {product.description}
+                </p>
+
+                {!descriptionExpanded && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-b from-transparent to-[#f8f4ed]"
+                  />
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setDescriptionExpanded((current) => !current)}
+                className="mt-3 inline-flex items-center gap-2 font-mono text-[9px] tracking-[0.14em] text-[#470d20] transition-colors hover:text-[#8b6d66]"
+              >
+                {descriptionExpanded ? "SHOW LESS" : "SHOW MORE"}
+
+                {descriptionExpanded ? (
+                  <ArrowUp size={13} />
+                ) : (
+                  <ArrowDown size={13} />
+                )}
+              </button>
             </div>
           )}
 
