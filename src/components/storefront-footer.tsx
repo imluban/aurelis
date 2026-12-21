@@ -32,7 +32,7 @@ export default function StorefrontFooter() {
       <div className="pointer-events-none absolute -top-40 right-0 h-96 w-96 rounded-full bg-[#64152f]/20 blur-[100px]" />
       <div className="pointer-events-none absolute -bottom-48 left-[-8rem] h-96 w-96 rounded-full bg-[#64152f]/10 blur-[100px]" />
 
-      <div className="container-main relative pb-6 pt-16 sm:pb-8 sm:pt-20 lg:pb-10 lg:pt-24">
+      <div className="container-main relative pb-6 pt-16 sm:pb-8 sm:pt-16 lg:pb-10 lg:pt-20">
         <div className="grid gap-14 pb-6 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
           {/* Brand */}
           <div>
@@ -137,14 +137,14 @@ export default function StorefrontFooter() {
             </div>
 
             {/* Mobile vertical AURELIS wordmark */}
-            <div className="relative -mr-20 min-h-[390px] overflow-hidden sm:hidden">
+            <div className="relative -mr-20 -mt-12 min-h-[400px] overflow-visible sm:hidden">
               <img
-                src="/aurelis-logo-cream.png"
+                src="/aurelis-big-logo.png"
                 alt=""
                 aria-hidden="true"
                 width={1600}
                 height={500}
-                className="absolute left-1/2 top-[50%] !h-auto !w-[420px] !max-w-none -translate-x-1/2 -translate-y-1/2 rotate-[270deg] object-contain opacity-[0.35]"
+                className="absolute left-1/2 top-[45%] !h-auto !w-[570px] !max-w-none -translate-x-1/2 -translate-y-1/2 rotate-[270deg] object-contain opacity-[0.35]"
               />
               <div
                 aria-hidden="true"
@@ -155,28 +155,28 @@ export default function StorefrontFooter() {
         </div>
 
         {/* Desktop oversized AURELIS wordmark */}
-        <div className="relative mx-auto mt-4 hidden aspect-[5.3/1] w-full max-w-[1500px] sm:block">
+        <div className="relative mx-auto -mt-12 hidden w-full max-w-[1500px] aspect-[5.3/1] sm:block">
           <img
-            src="/aurelis-logo-cream.png"
+            src="/aurelis-big-logo.png"
             alt=""
             aria-hidden="true"
             width={1600}
             height={500}
-            className="absolute inset-x-0 top-0 h-auto w-full object-contain opacity-[0.30]"
+            className="absolute inset-0 h-full w-full scale-[1.05] -translate-y-5 object-contain object-center opacity-[0.30]"
             style={{
               maskImage:
-                "linear-gradient(to bottom, black 0%, black 73%, transparent 100%)",
+                "linear-gradient(to bottom, black 0%, black 55%, rgba(0,0,0,0.7) 72%, transparent 100%)",
               WebkitMaskImage:
-                "linear-gradient(to bottom, black 0%, black 73%, transparent 100%)",
+                "linear-gradient(to bottom, black 0%, black 55%, rgba(0,0,0,0.7) 72%, transparent 100%)",
             }}
           />
         </div>
 
         {/* Bottom bar */}
-        <div className="relative z-10 -mt-[clamp(18px,5vw,70px)]">
+        <div className="relative z-10 mt-8">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-4 -top-10 -bottom-4 bg-[#250711]/40 backdrop-blur-lg [mask-image:linear-gradient(to_bottom,transparent_0%,black_25%,black_75%,transparent_100%)]"
+            className="pointer-events-none absolute -inset-x-4 -top-5 -bottom-3 bg-[#250711]/30 backdrop-blur-xl [mask-image:linear-gradient(to_right,transparent_0%,black_2%,black_98%,transparent_100%),linear-gradient(to_bottom,transparent_0%,black_20%,black_65%,transparent_100%)] [mask-composite:intersect]"
           />
 
           <div className="relative z-10 border-t border-white/15 pt-8">

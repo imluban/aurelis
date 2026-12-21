@@ -142,7 +142,11 @@ export default function ProductDetail({
         slug: product.slug,
         name: product.name,
         price: currentPrice,
-        image: currentImage,
+        image:
+          product.image ||
+          galleryImages.find((image) => image.isPrimary)?.url ||
+          galleryImages[0]?.url ||
+          currentImage,
       },
       quantity,
     );
@@ -206,7 +210,7 @@ export default function ProductDetail({
 
             {/* DISCOUNT / PRODUCT BADGE */}
             {(currentDiscountPercent > 0 || product.badge) && (
-              <span className="absolute top-5 left-5 bg-[#f1e8d8] px-4 py-2.5 font-mono text-[9px] tracking-[0.13em] text-[#470d20]">
+              <span className="absolute top-5 left-5 rounded-full bg-[#f1e8d8] px-4 py-2.5 font-mono text-[9px] tracking-[0.13em] text-[#470d20]">
                 {currentDiscountPercent > 0
                   ? `${currentDiscountPercent}% OFF`
                   : product.badge}
@@ -240,7 +244,7 @@ export default function ProductDetail({
                   <ChevronRight size={19} />
                 </button>
 
-                <span className="absolute right-5 bottom-5 bg-[#350817] px-4 py-3 font-mono text-[8px] tracking-[0.15em] text-[#f1e8d8]">
+                <span className="absolute right-5 bottom-5 rounded-full bg-[#350817] px-4 py-3 font-mono text-[8px] tracking-[0.15em] text-[#f1e8d8]">
                   {String(selectedImageIndex + 1).padStart(2, "0")} /{" "}
                   {String(galleryImages.length).padStart(2, "0")}
                 </span>
@@ -248,7 +252,7 @@ export default function ProductDetail({
             )}
 
             {!galleryImages.length && (
-              <span className="absolute right-5 bottom-5 bg-[#350817] px-4 py-3 font-mono text-[8px] tracking-[0.15em] text-[#f1e8d8]">
+              <span className="absolute right-5 bottom-5 rounded-full bg-[#350817] px-4 py-3 font-mono text-[8px] tracking-[0.15em] text-[#f1e8d8]">
                 AURELIS SELECTION
               </span>
             )}
@@ -343,7 +347,7 @@ export default function ProductDetail({
               )}
 
             {currentDiscountPercent > 0 && (
-              <span className="bg-[#470d20] px-3 py-2 font-mono text-[8px] tracking-[0.1em] text-[#f1e8d8]">
+              <span className="rounded-full bg-[#470d20] px-3 py-2 font-mono text-[8px] tracking-[0.1em] text-[#f1e8d8]">
                 SAVE {currentDiscountPercent}%
               </span>
             )}
@@ -662,42 +666,32 @@ export default function ProductDetail({
               )}
             </div>
           )}
-
-          {/* BRAND PHILOSOPHY */}
-          <div className="mt-10 bg-[#efe6d8] p-6 sm:p-7">
-            <p className="font-mono text-[9px] tracking-[0.17em] text-[#8b6d66]">
-              THE AURELIS PHILOSOPHY
-            </p>
-
-            <p className="mt-3 font-serif text-2xl leading-tight">
-              Beyond Ordinary,
-              <span className="block italic">Within Reach.</span>
-            </p>
-          </div>
         </div>
       </section>
 
-      {/* CUSTOMER REVIEWS */}
-      <ProductReviews productId={product.id} />
+      {/* CUSTOMER REVIEWS — DARK THEME */}
+      <section className="bg-[#350817] text-[#f1e8d8]">
+        <ProductReviews productId={product.id} />
+      </section>
 
-      {/* RELATED PRODUCTS */}
+      {/* RELATED PRODUCTS — LIGHT THEME */}
       {relatedProducts.length > 0 && (
-        <section className="bg-[#350817] px-5 py-16 text-[#f1e8d8] sm:px-8 lg:px-16 lg:py-20">
+        <section className="bg-[#f8f4ed] px-5 py-16 text-[#470d20] sm:px-8 lg:px-16 lg:py-20">
           <div className="mx-auto max-w-[1440px]">
             <div className="flex items-end justify-between gap-5">
               <div>
-                <p className="font-mono text-[9px] tracking-[0.18em] text-[#d2bea5]">
+                <p className="font-mono text-[9px] tracking-[0.18em] text-[#8b6d66]">
                   CONTINUE DISCOVERING
                 </p>
 
-                <h2 className="mt-3 font-serif text-4xl sm:text-5xl">
+                <h2 className="mt-3 font-serif text-4xl text-[#470d20] sm:text-5xl">
                   You may also like.
                 </h2>
               </div>
 
               <Link
                 href="/shop"
-                className="hidden items-center gap-2 font-mono text-[9px] tracking-[0.12em] text-[#d2bea5] transition-colors hover:text-white sm:flex"
+                className="hidden items-center gap-2 font-mono text-[9px] tracking-[0.12em] text-[#470d20] transition-colors hover:text-[#8b6d66] sm:flex"
               >
                 EXPLORE ALL <ArrowRight size={14} />
               </Link>
@@ -710,7 +704,7 @@ export default function ProductDetail({
                   key={item.id}
                   className="group min-w-0"
                 >
-                  <div className="relative aspect-square overflow-hidden rounded-xl bg-[#470d20]">
+                  <div className="relative aspect-square overflow-hidden rounded-xl bg-[#e8dece]">
                     {item.image ? (
                       <img
                         src={item.image}
@@ -720,7 +714,7 @@ export default function ProductDetail({
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center">
-                        <span className="font-serif text-3xl italic text-[#d2bea5]">
+                        <span className="font-serif text-3xl italic text-[#8b6d66]">
                           AURELIS
                         </span>
                       </div>
@@ -728,37 +722,37 @@ export default function ProductDetail({
 
                     {item.discountPercent != null &&
                       item.discountPercent > 0 && (
-                        <span className="absolute top-3 left-3 rounded-full bg-[#f8f4ed] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#470d20]">
+                        <span className="absolute top-3 left-3 rounded-full bg-[#470d20] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#f8f4ed]">
                           {item.discountPercent}% OFF
                         </span>
                       )}
 
-                    <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#f8f4ed] text-[#470d20] opacity-0 transition-all duration-300 group-hover:opacity-100">
+                    <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#470d20] text-[#f8f4ed] opacity-0 transition-all duration-300 group-hover:opacity-100">
                       <ArrowUpRight size={16} />
                     </span>
                   </div>
 
                   <div className="mt-4">
-                    <p className="font-mono text-[8px] tracking-[0.15em] text-[#d2bea5] uppercase">
+                    <p className="font-mono text-[8px] tracking-[0.15em] text-[#8b6d66] uppercase">
                       {item.category}
                     </p>
 
-                    <h3 className="mt-2 font-serif text-lg leading-tight text-[#f8f4ed] transition-colors group-hover:text-[#e2cdb4] sm:text-xl">
+                    <h3 className="mt-2 font-serif text-lg leading-tight text-[#470d20] transition-colors group-hover:text-[#8b6d66] sm:text-xl">
                       {item.name}
                     </h3>
 
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-[#f8f4ed]">
+                      <span className="text-sm font-semibold text-[#350817]">
                         {formatPrice(item.price)}
                       </span>
 
                       {item.oldPrice != null && item.oldPrice > item.price && (
                         <>
-                          <span className="text-xs text-[#b9a58a] line-through">
+                          <span className="text-xs text-[#9a8980] line-through">
                             {formatPrice(item.oldPrice)}
                           </span>
 
-                          <span className="font-mono text-[8px] tracking-[0.08em] text-[#d2bea5]">
+                          <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
                             SAVE {formatPrice(item.oldPrice - item.price)}
                           </span>
                         </>
