@@ -16,6 +16,7 @@ import {
   Minus,
   Plus,
   ShoppingBag,
+  Star,
 } from "lucide-react";
 import { formatPrice, type Product } from "@/lib/products";
 import type { StorefrontVariant } from "@/lib/catalogue";
@@ -311,16 +312,36 @@ export default function ProductDetail({
             BACK TO COLLECTION
           </Link>
 
-          {/* BRAND AND CATEGORY */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[9px] tracking-[0.17em] text-[#8b6d66]">
-            {product.brand && (
-              <>
-                <span>{product.brand.toUpperCase()}</span>
-                <span className="text-[#b9a58a]">/</span>
-              </>
-            )}
+          {/* BRAND AND CUSTOMER RATING */}
+          {product.brand && (
+            <p className="font-mono text-[9px] tracking-[0.17em] text-[#8b6d66]">
+              {product.brand.toUpperCase()}
+            </p>
+          )}
 
-            <span>{product.category.toUpperCase()}</span>
+          <div
+            className="mt-4 flex items-center gap-2"
+            aria-label={`${(product.averageRating ?? 0).toFixed(1)} out of 5 stars, ${product.reviewCount ?? 0} reviews`}
+          >
+            <div className="flex items-center gap-[3px] text-[#b9a58a]">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <Star
+                  key={index}
+                  size={12}
+                  strokeWidth={1.5}
+                  fill={
+                    index < Math.round(product.averageRating ?? 0)
+                      ? "currentColor"
+                      : "none"
+                  }
+                />
+              ))}
+            </div>
+
+            <span className="font-mono text-[9px] tracking-[0.08em] text-[#79534f]">
+              ({product.reviewCount ?? 0}{" "}
+              {(product.reviewCount ?? 0) === 1 ? "REVIEW" : "REVIEWS"})
+            </span>
           </div>
 
           <h1 className="mt-5 max-w-[650px] font-serif text-5xl leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-[76px]">
@@ -733,9 +754,30 @@ export default function ProductDetail({
                   </div>
 
                   <div className="mt-4">
-                    <p className="font-mono text-[8px] tracking-[0.15em] text-[#8b6d66] uppercase">
-                      {item.category}
-                    </p>
+                    {/* PRODUCT RATING */}
+                    <div
+                      className="flex items-center gap-2"
+                      aria-label={`${(item.averageRating ?? 0).toFixed(1)} out of 5 stars, ${item.reviewCount ?? 0} reviews`}
+                    >
+                      <div className="flex items-center gap-[2px] text-[#b9a58a]">
+                        {Array.from({ length: 5 }).map((_, index) => (
+                          <Star
+                            key={index}
+                            size={10}
+                            strokeWidth={1.5}
+                            fill={
+                              index < Math.round(item.averageRating ?? 0)
+                                ? "currentColor"
+                                : "none"
+                            }
+                          />
+                        ))}
+                      </div>
+
+                      <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
+                        ({item.reviewCount ?? 0})
+                      </span>
+                    </div>
 
                     <h3 className="mt-2 font-serif text-lg leading-tight text-[#470d20] transition-colors group-hover:text-[#8b6d66] sm:text-xl">
                       {item.name}

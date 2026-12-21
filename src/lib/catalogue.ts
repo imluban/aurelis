@@ -62,6 +62,16 @@ type VariantRow = DatabaseRow & {
   sort_order: number;
 };
 
+type ReviewRow = {
+  product_id: string | null;
+  rating: number;
+};
+
+type ProductReviewStats = {
+  reviewCount: number;
+  averageRating: number;
+};
+
 function numberValue(value: unknown, fallback = 0): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
@@ -178,6 +188,7 @@ function mapProduct(
   images: ProductImage[],
   attributes: ProductAttribute[],
   productVariants: StorefrontVariant[],
+  reviewStats: ProductReviewStats,
   now: number,
 ): Product {
   const basePricePaisa = numberValue(row.price_paisa);
@@ -279,6 +290,10 @@ function mapProduct(
     description: stringValue(row.description),
     details,
 
+    // Approved customer review information.
+    reviewCount: reviewStats.reviewCount,
+    averageRating: reviewStats.averageRating,
+
     brand: nullableString(row.brand),
     sku: nullableString(row.sku),
     shortDescription: nullableString(row.short_description),
@@ -329,6 +344,7 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
       imagesResult,
       attributesResult,
       variantsResult,
+      reviewsResult,
     ] = await Promise.all([
       supabase
         .from("categories")
@@ -357,6 +373,13 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
         .select("*")
         .eq("is_active", true)
         .order("sort_order", { ascending: true }),
+
+      // Only approved reviews are included in public ratings.
+      supabase
+        .from("product_reviews")
+        .select("product_id, rating")
+        .eq("status", "approved")
+        .not("product_id", "is", null),
     ]);
 
     const queryError =
@@ -364,7 +387,8 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
       productsResult.error ??
       imagesResult.error ??
       attributesResult.error ??
-      variantsResult.error;
+      variantsResult.error ??
+      reviewsResult.error;
 
     if (queryError) {
       console.error("Storefront catalogue query error:", queryError);
@@ -385,24 +409,30 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
       categories.map((category) => [category.id, category.name]),
     );
 
+    // Group product images.
     const imagesByProduct = new Map<string, ProductImage[]>();
 
     for (const row of (imagesResult.data ?? []) as DatabaseRow[]) {
       const productId = stringValue(row.product_id);
+
       if (!productId) continue;
 
       const image = mapImage(row);
+
       if (!image.url) continue;
 
       const current = imagesByProduct.get(productId) ?? [];
+
       current.push(image);
       imagesByProduct.set(productId, current);
     }
 
+    // Group product attributes.
     const attributesByProduct = new Map<string, ProductAttribute[]>();
 
     for (const row of (attributesResult.data ?? []) as DatabaseRow[]) {
       const productId = stringValue(row.product_id);
+
       if (!productId) continue;
 
       const attribute = mapAttribute(row);
@@ -415,6 +445,7 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
       attributesByProduct.set(productId, current);
     }
 
+    // Group active product variants.
     const variantsByProduct = new Map<string, StorefrontVariant[]>();
 
     const allVariants = ((variantsResult.data ?? []) as VariantRow[]).map(
@@ -428,6 +459,41 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
       variantsByProduct.set(variant.productId, current);
     }
 
+    // Calculate approved review counts and average ratings.
+    const reviewTotals = new Map<
+      string,
+      { count: number; totalRating: number }
+    >();
+
+    for (const review of (reviewsResult.data ?? []) as ReviewRow[]) {
+      if (!review.product_id) continue;
+
+      const rating = numberValue(review.rating);
+
+      if (rating < 1 || rating > 5) continue;
+
+      const current = reviewTotals.get(review.product_id) ?? {
+        count: 0,
+        totalRating: 0,
+      };
+
+      current.count += 1;
+      current.totalRating += rating;
+
+      reviewTotals.set(review.product_id, current);
+    }
+
+    const reviewStatsByProduct = new Map<string, ProductReviewStats>();
+
+    for (const [productId, totals] of reviewTotals) {
+      reviewStatsByProduct.set(productId, {
+        reviewCount: totals.count,
+        averageRating:
+          Math.round((totals.totalRating / totals.count) * 10) / 10,
+      });
+    }
+
+    // Build the final storefront product catalogue.
     const products = ((productsResult.data ?? []) as ProductRow[])
       .filter((row) => isPublished(row, now))
       .map((row) => {
@@ -437,6 +503,10 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
           imagesByProduct.get(row.id) ?? [],
           attributesByProduct.get(row.id) ?? [],
           variantsByProduct.get(row.id) ?? [],
+          reviewStatsByProduct.get(row.id) ?? {
+            reviewCount: 0,
+            averageRating: 0,
+          },
           now,
         );
       });

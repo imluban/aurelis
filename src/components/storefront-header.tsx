@@ -181,12 +181,24 @@ export default function StorefrontHeader() {
   return (
     <>
       {/* ANNOUNCEMENT BAR */}
-      <div className="fixed inset-x-0 top-0 z-[60] flex h-[30px] items-center justify-center bg-[#350817] px-8 text-center text-[#f1e8d8]">
+      <div className="fixed inset-x-0 top-0 z-[60] h-[30px] overflow-hidden bg-[#350817] text-[#f1e8d8]">
         <Link
-          href="/offers"
-          className="font-mono text-[8px] font-medium tracking-[0.13em] transition-colors hover:text-[#d2bea5] sm:text-[9px]"
+          href="/shop"
+          className="flex h-full w-full items-center overflow-hidden"
         >
-          THE AURELIS EDIT · ENJOY UP TO 30% OFF SELECTED FINDS
+          <div className="announcement-marquee flex w-max shrink-0 items-center">
+            {Array.from({ length: 8 }).map((_, index) => (
+              <span
+                key={index}
+                className="flex shrink-0 items-center font-mono text-[8px] font-medium tracking-[0.13em] sm:text-[9px]"
+              >
+                <span className="px-5">ENJOY UP TO 30% OFF SELECTED FINDS</span>
+                <span aria-hidden="true" className="px-1">
+                  •
+                </span>
+              </span>
+            ))}
+          </div>
         </Link>
       </div>
 

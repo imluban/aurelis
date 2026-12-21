@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Sparkles, Star } from "lucide-react";
 import { connection } from "next/server";
 import HomeHero from "@/components/home-hero";
 import CustomerReviews from "@/components/customer-reviews";
@@ -88,6 +88,8 @@ function ProductCard({
   featured?: boolean;
 }) {
   const discountPercent = product.discountPercent ?? 0;
+  const averageRating = product.averageRating ?? 0;
+  const reviewCount = product.reviewCount ?? 0;
 
   return (
     <article
@@ -131,9 +133,29 @@ function ProductCard({
         </div>
 
         <div className="mt-4">
-          <p className="font-mono text-[8px] tracking-[0.15em] text-[#79534f] uppercase">
-            {product.category}
-          </p>
+          <div
+            className="flex items-center gap-2"
+            aria-label={`${averageRating.toFixed(1)} out of 5 stars, ${reviewCount} reviews`}
+          >
+            <div className="flex items-center gap-[2px] text-[#b9a58a]">
+              {Array.from({ length: 5 }).map((_, starIndex) => (
+                <Star
+                  key={starIndex}
+                  size={10}
+                  strokeWidth={1.5}
+                  fill={
+                    starIndex < Math.round(averageRating)
+                      ? "currentColor"
+                      : "none"
+                  }
+                />
+              ))}
+            </div>
+
+            <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
+              ({reviewCount} {reviewCount === 1 ? "REVIEW" : "REVIEWS"})
+            </span>
+          </div>
 
           <h3 className="mt-2 font-serif text-lg leading-tight text-[#470d20] transition-colors group-hover:text-[#713b4a] sm:text-xl">
             {product.name}
@@ -302,7 +324,7 @@ async function HomeContent() {
 
       <section
         id="brand-intro"
-        className="relative isolate overflow-hidden border-b border-[#470d20]/10 bg-[#f1e8d8] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28"
+        className="relative isolate overflow-hidden px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28"
       >
         <div
           aria-hidden="true"
@@ -318,7 +340,7 @@ async function HomeContent() {
         />
 
         <div className="relative z-10 mx-auto grid max-w-[1440px] gap-9 md:grid-cols-[0.8fr_1.5fr] md:items-stretch">
-          <div className="pt-45 md:border-r md:border-[#b9a58a]/60 md:pr-9">
+          <div className="pt-0 md:pt-45 md:border-r md:border-[#b9a58a]/60 md:pr-9">
             <SectionLabel>A DIFFERENT KIND OF DISCOVERY</SectionLabel>
 
             <div className="mt-5 flex items-center gap-3 text-[#8b705e]">
@@ -500,7 +522,7 @@ async function HomeContent() {
       <section className="relative isolate overflow-hidden bg-[#350817] px-5 py-24 text-[#f8f4ed] sm:px-8 sm:py-32 lg:px-16 lg:py-36">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-20 bg-cover bg-center bg-no-repeat"
+          className="pointer-events-none absolute inset-0 -z-20 bg-cover bg-center"
           style={{
             backgroundImage: "url('/images/brand/brand-statement-bg.webp')",
           }}

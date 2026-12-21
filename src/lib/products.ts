@@ -20,6 +20,10 @@ export type Product = {
   description: string;
   details: string[];
 
+  // Customer review information.
+  reviewCount?: number;
+  averageRating?: number;
+
   // Extended catalogue information.
   brand?: string | null;
   sku?: string | null;
@@ -162,7 +166,6 @@ export function getEffectivePricePaisa({
   }
 
   const start = saleStartsAt ? new Date(saleStartsAt).getTime() : null;
-
   const end = saleEndsAt ? new Date(saleEndsAt).getTime() : null;
 
   const started = start === null || now >= start;

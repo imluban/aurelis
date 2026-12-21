@@ -406,3 +406,18 @@ textarea::placeholder {
     opacity: 0.45;
   }
 }
+
+@keyframes announcement-marquee {
+  from {
+    transform: translateX(-50%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+.announcement-marquee {
+  animation: announcement-marquee 24s linear infinite;
+  will-change: transform;
+}
