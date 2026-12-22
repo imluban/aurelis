@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/components/cart-provider";
 import ProductReviews from "@/components/product-reviews";
@@ -42,6 +42,9 @@ export default function ProductDetail({
   const [added, setAdded] = useState(false);
   const [message, setMessage] = useState("");
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
+  const [isRelatedHovered, setIsRelatedHovered] = useState(false);
+
+  const relatedProductsRef = useRef<HTMLDivElement>(null);
 
   const selectedVariant =
     variants.find((variant) => variant.id === selectedVariantId) ?? null;
@@ -121,6 +124,61 @@ export default function ProductDetail({
       );
     });
   }
+
+  function scrollRelatedProducts(direction: -1 | 1) {
+    const container = relatedProductsRef.current;
+    if (!container) return;
+
+    const distance = Math.max(container.clientWidth * 0.8, 280);
+
+    if (direction === 1) {
+      const isAtEnd =
+        container.scrollLeft + container.clientWidth >=
+        container.scrollWidth - 10;
+
+      if (isAtEnd) {
+        container.scrollTo({ left: 0, behavior: "smooth" });
+        return;
+      }
+    }
+
+    if (direction === -1 && container.scrollLeft <= 10) {
+      container.scrollTo({
+        left: container.scrollWidth,
+        behavior: "smooth",
+      });
+      return;
+    }
+
+    container.scrollBy({
+      left: direction * distance,
+      behavior: "smooth",
+    });
+  }
+
+  useEffect(() => {
+    if (relatedProducts.length <= 1 || isRelatedHovered) return;
+
+    const interval = window.setInterval(() => {
+      const container = relatedProductsRef.current;
+      if (!container) return;
+
+      const isAtEnd =
+        container.scrollLeft + container.clientWidth >=
+        container.scrollWidth - 10;
+
+      if (isAtEnd) {
+        container.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        container.scrollBy({
+          left: Math.max(container.clientWidth * 0.8, 280),
+          behavior: "smooth",
+        });
+      }
+    }, 4000);
+
+    return () => window.clearInterval(interval);
+  }, [relatedProducts.length, isRelatedHovered]);
 
   function addToBag() {
     if (!isAvailable) return;
@@ -312,41 +370,40 @@ export default function ProductDetail({
             BACK TO COLLECTION
           </Link>
 
-          {/* BRAND AND CUSTOMER RATING */}
+          {/* BRAND */}
           {product.brand && (
             <p className="font-mono text-[9px] tracking-[0.17em] text-[#8b6d66]">
               {product.brand.toUpperCase()}
             </p>
           )}
 
-          <div
-            className="mt-4 flex items-center gap-2"
-            aria-label={`${(product.averageRating ?? 0).toFixed(1)} out of 5 stars, ${product.reviewCount ?? 0} reviews`}
-          >
-            <div className="flex items-center gap-[3px] text-[#b9a58a]">
+          <h1 className="mt-5 max-w-[650px] font-serif text-5xl leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-[76px]">
+            {product.name}
+          </h1>
+
+          {/* PRODUCT RATING */}
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-0.5">
               {Array.from({ length: 5 }).map((_, index) => (
                 <Star
                   key={index}
-                  size={12}
-                  strokeWidth={1.5}
-                  fill={
+                  size={15}
+                  className={
                     index < Math.round(product.averageRating ?? 0)
-                      ? "currentColor"
-                      : "none"
+                      ? "fill-[#b9a58a] text-[#b9a58a]"
+                      : "fill-transparent text-[#b9a58a]/60"
                   }
                 />
               ))}
             </div>
 
-            <span className="font-mono text-[9px] tracking-[0.08em] text-[#79534f]">
-              ({product.reviewCount ?? 0}{" "}
-              {(product.reviewCount ?? 0) === 1 ? "REVIEW" : "REVIEWS"})
+            <span className="font-mono text-[9px] tracking-[0.06em] text-[#8b6d66]">
+              {product.averageRating ? product.averageRating.toFixed(1) : "0.0"}
+              {" · "}
+              {product.reviewCount ?? 0}{" "}
+              {(product.reviewCount ?? 0) === 1 ? "REVIEW" : "REVIEWS"}
             </span>
           </div>
-
-          <h1 className="mt-5 max-w-[650px] font-serif text-5xl leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-[76px]">
-            {product.name}
-          </h1>
 
           {product.shortDescription && (
             <p className="mt-5 max-w-[520px] text-sm leading-7 text-[#76645d]">
@@ -695,10 +752,11 @@ export default function ProductDetail({
         <ProductReviews productId={product.id} />
       </section>
 
-      {/* RELATED PRODUCTS — LIGHT THEME */}
+      {/* RELATED PRODUCTS — SLIDING SHOWCASE */}
       {relatedProducts.length > 0 && (
         <section className="bg-[#f8f4ed] px-5 py-16 text-[#470d20] sm:px-8 lg:px-16 lg:py-20">
           <div className="mx-auto max-w-[1440px]">
+            {/* HEADING */}
             <div className="flex items-end justify-between gap-5">
               <div>
                 <p className="font-mono text-[9px] tracking-[0.18em] text-[#8b6d66]">
@@ -718,92 +776,139 @@ export default function ProductDetail({
               </Link>
             </div>
 
-            <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-12">
-              {relatedProducts.map((item) => (
-                <Link
-                  href={`/products/${item.slug}`}
-                  key={item.id}
-                  className="group min-w-0"
+            {/* CAROUSEL */}
+            <div
+              className="relative mt-10"
+              onMouseEnter={() => setIsRelatedHovered(true)}
+              onMouseLeave={() => setIsRelatedHovered(false)}
+              onFocus={() => setIsRelatedHovered(true)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                  setIsRelatedHovered(false);
+                }
+              }}
+            >
+              {/* LEFT ARROW */}
+              {relatedProducts.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => scrollRelatedProducts(-1)}
+                  aria-label="Previous recommended products"
+                  className="absolute top-[35%] left-0 z-10 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full border border-[#470d20]/15 bg-[#f8f4ed] text-[#470d20] shadow-md transition-all hover:bg-[#470d20] hover:text-[#f8f4ed] sm:h-12 sm:w-12"
                 >
-                  <div className="relative aspect-square overflow-hidden rounded-xl bg-[#e8dece]">
-                    {item.image ? (
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <span className="font-serif text-3xl italic text-[#8b6d66]">
-                          AURELIS
-                        </span>
-                      </div>
-                    )}
+                  <ChevronLeft size={21} />
+                </button>
+              )}
 
-                    {item.discountPercent != null &&
-                      item.discountPercent > 0 && (
-                        <span className="absolute top-3 left-3 rounded-full bg-[#470d20] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#f8f4ed]">
-                          {item.discountPercent}% OFF
-                        </span>
+              {/* PRODUCT TRACK */}
+              <div
+                ref={relatedProductsRef}
+                aria-label="Recommended products"
+                className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-2 pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5 lg:gap-6"
+              >
+                {relatedProducts.map((item) => (
+                  <Link
+                    href={`/products/${item.slug}`}
+                    key={item.id}
+                    className="group w-[76%] flex-none snap-start sm:w-[45%] lg:w-[31%] xl:w-[27%]"
+                  >
+                    <div className="relative aspect-square overflow-hidden rounded-xl bg-[#e8dece]">
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center">
+                          <span className="font-serif text-3xl italic text-[#8b6d66]">
+                            AURELIS
+                          </span>
+                        </div>
                       )}
 
-                    <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#470d20] text-[#f8f4ed] opacity-0 transition-all duration-300 group-hover:opacity-100">
-                      <ArrowUpRight size={16} />
-                    </span>
-                  </div>
+                      {item.discountPercent != null &&
+                        item.discountPercent > 0 && (
+                          <span className="absolute top-3 left-3 rounded-full bg-[#470d20] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#f8f4ed]">
+                            {item.discountPercent}% OFF
+                          </span>
+                        )}
 
-                  <div className="mt-4">
-                    {/* PRODUCT RATING */}
-                    <div
-                      className="flex items-center gap-2"
-                      aria-label={`${(item.averageRating ?? 0).toFixed(1)} out of 5 stars, ${item.reviewCount ?? 0} reviews`}
-                    >
-                      <div className="flex items-center gap-[2px] text-[#b9a58a]">
-                        {Array.from({ length: 5 }).map((_, index) => (
-                          <Star
-                            key={index}
-                            size={10}
-                            strokeWidth={1.5}
-                            fill={
-                              index < Math.round(item.averageRating ?? 0)
-                                ? "currentColor"
-                                : "none"
-                            }
-                          />
-                        ))}
-                      </div>
-
-                      <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
-                        ({item.reviewCount ?? 0})
+                      <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#470d20] text-[#f8f4ed] opacity-0 transition-all duration-300 group-hover:opacity-100">
+                        <ArrowUpRight size={16} />
                       </span>
                     </div>
 
-                    <h3 className="mt-2 font-serif text-lg leading-tight text-[#470d20] transition-colors group-hover:text-[#8b6d66] sm:text-xl">
-                      {item.name}
-                    </h3>
+                    <div className="mt-4">
+                      {/* PRODUCT RATING */}
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-0.5">
+                          {Array.from({ length: 5 }).map((_, index) => (
+                            <Star
+                              key={index}
+                              size={11}
+                              className={
+                                index < Math.round(item.averageRating ?? 0)
+                                  ? "fill-[#b9a58a] text-[#b9a58a]"
+                                  : "fill-transparent text-[#b9a58a]/50"
+                              }
+                            />
+                          ))}
+                        </div>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-[#350817]">
-                        {formatPrice(item.price)}
-                      </span>
+                        <span className="font-mono text-[8px] tracking-[0.05em] text-[#8b6d66]">
+                          ({item.reviewCount ?? 0})
+                        </span>
+                      </div>
 
-                      {item.oldPrice != null && item.oldPrice > item.price && (
-                        <>
-                          <span className="text-xs text-[#9a8980] line-through">
-                            {formatPrice(item.oldPrice)}
-                          </span>
+                      <h3 className="mt-2 font-serif text-lg leading-tight text-[#470d20] transition-colors group-hover:text-[#8b6d66] sm:text-xl">
+                        {item.name}
+                      </h3>
 
-                          <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
-                            SAVE {formatPrice(item.oldPrice - item.price)}
-                          </span>
-                        </>
-                      )}
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-[#350817]">
+                          {formatPrice(item.price)}
+                        </span>
+
+                        {item.oldPrice != null &&
+                          item.oldPrice > item.price && (
+                            <>
+                              <span className="text-xs text-[#9a8980] line-through">
+                                {formatPrice(item.oldPrice)}
+                              </span>
+
+                              <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
+                                SAVE {formatPrice(item.oldPrice - item.price)}
+                              </span>
+                            </>
+                          )}
+                      </div>
                     </div>
-                  </div>
-                </Link>
-              ))}
+                  </Link>
+                ))}
+              </div>
+
+              {/* RIGHT ARROW */}
+              {relatedProducts.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => scrollRelatedProducts(1)}
+                  aria-label="Next recommended products"
+                  className="absolute top-[35%] right-0 z-10 flex h-10 w-10 translate-x-1/2 items-center justify-center rounded-full border border-[#470d20]/15 bg-[#f8f4ed] text-[#470d20] shadow-md transition-all hover:bg-[#470d20] hover:text-[#f8f4ed] sm:h-12 sm:w-12"
+                >
+                  <ChevronRight size={21} />
+                </button>
+              )}
             </div>
+
+            {/* MOBILE EXPLORE LINK */}
+            <Link
+              href="/shop"
+              className="mt-5 inline-flex items-center gap-2 font-mono text-[9px] tracking-[0.12em] text-[#470d20] transition-colors hover:text-[#8b6d66] sm:hidden"
+            >
+              EXPLORE ALL <ArrowRight size={14} />
+            </Link>
           </div>
         </section>
       )}

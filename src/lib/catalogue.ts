@@ -232,13 +232,15 @@ function mapProduct(
 
   const hasVariants = productVariants.length > 0;
 
-  const allVariantsOutOfStock =
-    hasVariants &&
-    productVariants.every((variant) => variant.stockQuantity <= 0);
+  // A product with variants is in stock if at least one active variant
+  // has available stock. Backorder-only products are kept separate.
+  const hasAvailableVariant = productVariants.some(
+    (variant) => variant.stockQuantity > 0,
+  );
 
-  const available = hasVariants
-    ? !allVariantsOutOfStock || allowBackorder
-    : stockQuantity > 0 || allowBackorder;
+  const isInStock = hasVariants ? hasAvailableVariant : stockQuantity > 0;
+
+  const isAvailable = isInStock || allowBackorder;
 
   const isFeatured = booleanValue(row.is_featured);
   const isNewArrival = booleanValue(row.is_new_arrival);
@@ -278,11 +280,11 @@ function mapProduct(
     discountPercent,
     badge,
 
-    availability: available
-      ? stockQuantity <= 0 && allowBackorder && !hasVariants
-        ? "AVAILABLE ON BACKORDER"
-        : "IN STOCK"
-      : "SOLD OUT",
+    availability: !isAvailable
+      ? "SOLD OUT"
+      : isInStock
+        ? "IN STOCK"
+        : "AVAILABLE ON BACKORDER",
 
     image: primaryImage?.url || fallbackImage,
     slug: row.slug,
@@ -387,8 +389,7 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
       productsResult.error ??
       imagesResult.error ??
       attributesResult.error ??
-      variantsResult.error ??
-      reviewsResult.error;
+      variantsResult.error;
 
     if (queryError) {
       console.error("Storefront catalogue query error:", queryError);
@@ -399,6 +400,12 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
         variants: [],
         error: "Unable to load the product catalogue.",
       };
+    }
+
+    // Review data is optional. A review-query failure should not
+    // prevent the product catalogue from loading.
+    if (reviewsResult.error) {
+      console.error("Product review query error:", reviewsResult.error);
     }
 
     const categories = ((categoriesResult.data ?? []) as CategoryRow[]).map(
@@ -556,11 +563,16 @@ export async function getStorefrontProductBySlug(slug: string) {
     .filter((variant) => variant.productId === product.id)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
+  // Show up to 12 other products with actual available stock.
+  // Exclude the current product, sold-out products, and backorder-only products.
   const relatedProducts = catalogue.products
     .filter(
-      (item) => item.id !== product.id && item.category === product.category,
+      (item) =>
+        item.id !== product.id &&
+        item.category === product.category &&
+        item.availability === "IN STOCK",
     )
-    .slice(0, 4);
+    .slice(0, 12);
 
   return {
     product,
