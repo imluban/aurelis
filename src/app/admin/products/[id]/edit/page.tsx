@@ -329,8 +329,6 @@ function EditProductPageContent() {
     discountNumber,
   );
 
-  const regularPrice = regularPricePaisa / 100;
-
   const effectiveSalePricePaisa =
     salePrice.trim() !== "" && Number.isFinite(Number(salePrice))
       ? toPaisa(Number(salePrice))

@@ -1,5 +1,5 @@
-
 import { Suspense } from "react";
+import Image from "next/image";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -26,10 +26,7 @@ async function OffersContent() {
         product.oldPrice != null &&
         product.oldPrice > product.price,
     )
-    .sort(
-      (a, b) =>
-        (b.discountPercent ?? 0) - (a.discountPercent ?? 0),
-    );
+    .sort((a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0));
 
   const highestDiscount = Math.max(
     0,
@@ -62,9 +59,7 @@ async function OffersContent() {
 
               <h1 className="mt-6 max-w-[900px] font-serif text-6xl leading-[0.95] tracking-[-0.05em] sm:text-7xl lg:text-[104px]">
                 A little more,
-                <span className="block italic text-[#d2bea5]">
-                  for less.
-                </span>
+                <span className="block italic text-[#d2bea5]">for less.</span>
               </h1>
             </div>
 
@@ -130,9 +125,7 @@ async function OffersContent() {
                   <p className="font-mono text-[8px] tracking-[0.15em] text-[#8b6d66]">
                     UP TO
                   </p>
-                  <p className="mt-2 font-serif text-4xl">
-                    {highestDiscount}%
-                  </p>
+                  <p className="mt-2 font-serif text-4xl">{highestDiscount}%</p>
                 </div>
               )}
             </div>
@@ -140,9 +133,7 @@ async function OffersContent() {
 
           {catalogue.error ? (
             <div className="py-24 text-center">
-              <h3 className="font-serif text-3xl">
-                We’ll be back shortly.
-              </h3>
+              <h3 className="font-serif text-3xl">We’ll be back shortly.</h3>
               <p className="mt-3 text-sm text-[#76645d]">
                 Our collection is taking a moment to load.
               </p>
@@ -151,7 +142,8 @@ async function OffersContent() {
             <>
               <div className="mt-8 flex items-center justify-between">
                 <p className="font-mono text-[8px] tracking-[0.14em] text-[#8b6d66]">
-                  {offers.length} CURRENT {offers.length === 1 ? "OFFER" : "OFFERS"}
+                  {offers.length} CURRENT{" "}
+                  {offers.length === 1 ? "OFFER" : "OFFERS"}
                 </p>
 
                 <p className="font-mono text-[8px] tracking-[0.14em] text-[#8b6d66]">
@@ -173,11 +165,14 @@ async function OffersContent() {
                       >
                         <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#e8dece]">
                           {product.image ? (
-                            <img
+                            <Image
                               src={product.image}
                               alt={product.name}
+                              fill
+                              unoptimized
+                              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                               loading={index < 4 ? "eager" : "lazy"}
-                              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]"
+                              className="object-cover transition-transform duration-700 group-hover:scale-[1.045]"
                             />
                           ) : (
                             <span className="px-5 text-center font-serif text-xl italic text-[#8b6d66]">
@@ -279,8 +274,7 @@ async function OffersContent() {
         </p>
 
         <h2 className="mx-auto mt-5 max-w-[700px] font-serif text-4xl leading-tight sm:text-5xl">
-          There’s always something{" "}
-          <span className="italic">to discover.</span>
+          There’s always something <span className="italic">to discover.</span>
         </h2>
 
         <Link

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { formatPrice, type Product } from "@/lib/products";
 import type { StorefrontCategory } from "@/lib/catalogue";
@@ -65,14 +66,17 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
       <Link href={`/products/${product.slug}`} className="block">
         <div className="relative aspect-square overflow-hidden rounded-xl bg-[#e8dece]">
           {product.image ? (
-            <img
+            <Image
               src={product.image}
               alt={
                 product.images?.find((image) => image.isPrimary)?.alt ||
                 product.name
               }
+              fill
+              unoptimized
+              sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 25vw"
               loading={index < 3 ? "eager" : "lazy"}
-              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]"
+              className="object-cover transition-transform duration-700 group-hover:scale-[1.045]"
             />
           ) : (
             <div className="flex h-full items-center justify-center">

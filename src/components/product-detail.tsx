@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/components/cart-provider";
 import ProductReviews from "@/components/product-reviews";
@@ -265,30 +266,33 @@ export default function ProductDetail({
   }
 
   // Move the related-products carousel by approximately one card.
-  function scrollRelatedProducts(direction: -1 | 1) {
-    const container = relatedProductsRef.current;
+  const scrollRelatedProducts = useCallback(
+    (direction: -1 | 1) => {
+      const container = relatedProductsRef.current;
 
-    if (!container || relatedProducts.length <= 1) return;
+      if (!container || relatedProducts.length <= 1) return;
 
-    const firstCard = container.querySelector<HTMLElement>(
-      "[data-carousel-card]",
-    );
+      const firstCard = container.querySelector<HTMLElement>(
+        "[data-carousel-card]",
+      );
 
-    if (!firstCard) return;
+      if (!firstCard) return;
 
-    const styles = window.getComputedStyle(firstCard);
-    const cardWidth = firstCard.getBoundingClientRect().width;
+      const styles = window.getComputedStyle(firstCard);
+      const cardWidth = firstCard.getBoundingClientRect().width;
 
-    const distance = Math.max(
-      cardWidth + Number.parseFloat(styles.marginRight || "0"),
-      container.clientWidth * 0.65,
-    );
+      const distance = Math.max(
+        cardWidth + Number.parseFloat(styles.marginRight || "0"),
+        container.clientWidth * 0.65,
+      );
 
-    container.scrollBy({
-      left: direction * distance,
-      behavior: "smooth",
-    });
-  }
+      container.scrollBy({
+        left: direction * distance,
+        behavior: "smooth",
+      });
+    },
+    [relatedProducts.length],
+  );
 
   // Initialize the related-products carousel in its middle copy.
   useEffect(() => {
@@ -369,7 +373,7 @@ export default function ProductDetail({
     }, 4000);
 
     return () => window.clearInterval(interval);
-  }, [relatedProducts.length, isRelatedHovered]);
+  }, [relatedProducts.length, isRelatedHovered, scrollRelatedProducts]);
 
   function addToBag() {
     if (!isAvailable) return;
@@ -471,25 +475,31 @@ export default function ProductDetail({
                 {slidingGalleryImages.map((image, index) => (
                   <div
                     key={`${image.id}-${index}`}
-                    className="h-full w-full shrink-0"
+                    className="relative h-full w-full shrink-0"
                   >
-                    <img
+                    <Image
                       src={image.url}
                       alt={image.alt || product.name}
-                      className="h-full w-full select-none object-cover"
-                      fetchPriority={index === 1 ? "high" : "auto"}
+                      fill
+                      unoptimized
+                      sizes="(max-width: 1024px) 100vw, 55vw"
+                      priority={index === 1}
                       draggable={false}
+                      className="select-none object-cover"
                     />
                   </div>
                 ))}
               </div>
             ) : currentImage ? (
-              <img
+              <Image
                 src={currentImage}
                 alt={product.name}
-                className="h-full w-full object-cover"
-                fetchPriority="high"
+                fill
+                unoptimized
+                sizes="(max-width: 1024px) 100vw, 55vw"
+                priority
                 draggable={false}
+                className="object-cover"
               />
             ) : (
               <div className="flex h-full items-center justify-center">
@@ -574,17 +584,20 @@ export default function ProductDetail({
                     onClick={() => selectGalleryImage(index)}
                     aria-label={`View product image ${index + 1}`}
                     aria-pressed={isSelected}
-                    className={`aspect-square overflow-hidden rounded-lg border-2 transition ${
+                    className={`relative aspect-square overflow-hidden rounded-lg border-2 transition ${
                       isSelected
                         ? "border-[#470d20]"
                         : "border-transparent opacity-65 hover:opacity-100"
                     }`}
                   >
-                    <img
+                    <Image
                       src={image.url}
                       alt={image.alt || `${product.name} image ${index + 1}`}
+                      fill
+                      unoptimized
+                      sizes="(max-width: 640px) 20vw, 16vw"
                       loading="lazy"
-                      className="h-full w-full object-cover"
+                      className="object-cover"
                     />
                   </button>
                 );
@@ -1063,11 +1076,14 @@ export default function ProductDetail({
                       >
                         <div className="relative aspect-square overflow-hidden rounded-xl bg-[#e8dece]">
                           {item.image ? (
-                            <img
+                            <Image
                               src={item.image}
                               alt={item.name}
+                              fill
+                              unoptimized
+                              sizes="(max-width: 640px) 62vw, (max-width: 1024px) 36vw, 25vw"
                               loading="lazy"
-                              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                              className="object-cover transition-transform duration-700 group-hover:scale-105"
                             />
                           ) : (
                             <div className="flex h-full items-center justify-center">

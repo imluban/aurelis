@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Suspense } from "react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -16,9 +17,6 @@ import { formatPrice, type Product } from "@/lib/products";
 
 const buttonPrimary =
   "group inline-flex min-h-[50px] items-center justify-center gap-4 rounded-full bg-[#470d20] px-7 py-3.5 font-mono text-[9px] font-medium tracking-[0.13em] !text-[#f8f4ed] uppercase shadow-sm transition-all duration-300 hover:bg-[#64152f] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#470d20]";
-
-const buttonLight =
-  "group inline-flex min-h-[50px] items-center justify-center gap-4 rounded-full bg-[#f1e8d8] px-7 py-3.5 font-mono text-[9px] font-medium tracking-[0.13em] !text-[#470d20] uppercase shadow-sm transition-all duration-300 hover:bg-[#d2bea5] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d2bea5]";
 
 const buttonOutlineDark =
   "group inline-flex min-h-[50px] items-center justify-center gap-4 rounded-full border border-[#f1e8d8]/60 bg-transparent px-7 py-3.5 font-mono text-[9px] font-medium tracking-[0.13em] !text-[#f8f4ed] uppercase transition-all duration-300 hover:border-[#f1e8d8] hover:bg-[#f1e8d8] hover:!text-[#470d20] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d2bea5]";
@@ -100,12 +98,14 @@ function ProductCard({
       <Link href={`/products/${product.slug}`} className="block">
         <div className="relative aspect-square overflow-hidden rounded-xl bg-[#e8dece]">
           {product.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Image
               src={product.image}
               alt={product.name}
+              fill
+              unoptimized
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               loading={index < 2 ? "eager" : "lazy"}
-              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+              className="object-cover transition-transform duration-700 group-hover:scale-105"
             />
           ) : (
             <div className="flex h-full items-center justify-center">

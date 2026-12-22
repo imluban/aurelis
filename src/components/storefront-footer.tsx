@@ -41,11 +41,12 @@ export default function StorefrontFooter() {
               aria-label="AURELIS home"
               className="relative left-[-4.5px] inline-flex transition-opacity duration-300 hover:opacity-75"
             >
-              <img
+              <Image
                 src="/aurelis-logo-cream.png"
                 alt="AURELIS"
                 width={240}
                 height={80}
+                priority
                 className="h-auto w-[170px] object-contain object-left"
               />
             </Link>
@@ -138,14 +139,16 @@ export default function StorefrontFooter() {
 
             {/* Mobile vertical AURELIS wordmark */}
             <div className="relative -mr-20 -mt-12 min-h-[400px] overflow-visible sm:hidden">
-              <img
+              <Image
                 src="/aurelis-big-logo.png"
                 alt=""
                 aria-hidden="true"
                 width={1600}
                 height={500}
+                priority
                 className="absolute left-1/2 top-[45%] !h-auto !w-[570px] !max-w-none -translate-x-1/2 -translate-y-1/2 rotate-[270deg] object-contain opacity-[0.35]"
               />
+
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-y-0 right-0 w-25 bg-gradient-to-l from-[#250711] to-transparent"
@@ -156,12 +159,13 @@ export default function StorefrontFooter() {
 
         {/* Desktop oversized AURELIS wordmark */}
         <div className="relative mx-auto -mt-12 hidden w-full max-w-[1500px] aspect-[5.3/1] sm:block">
-          <img
+          <Image
             src="/aurelis-big-logo.png"
             alt=""
             aria-hidden="true"
             width={1600}
             height={500}
+            priority
             className="absolute inset-0 h-full w-full scale-[1.05] -translate-y-5 object-contain object-center opacity-[0.30]"
             style={{
               maskImage:
