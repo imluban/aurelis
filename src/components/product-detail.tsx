@@ -35,19 +35,30 @@ export default function ProductDetail({
   const { addItem } = useCart();
 
   const [quantity, setQuantity] = useState(1);
+
   const [selectedVariantId, setSelectedVariantId] = useState(
     () =>
       variants.find((variant) => variant.stockQuantity > 0)?.id ??
       variants[0]?.id ??
       "",
   );
+
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+
+  // The track starts at 1 because index 0 is the cloned last image.
+  const [galleryTrackIndex, setGalleryTrackIndex] = useState(1);
+
   const [added, setAdded] = useState(false);
   const [message, setMessage] = useState("");
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [isRelatedHovered, setIsRelatedHovered] = useState(false);
+  const [galleryControlsVisible, setGalleryControlsVisible] = useState(true);
 
   const relatedProductsRef = useRef<HTMLDivElement>(null);
+
+  const galleryTouchStartX = useRef<number | null>(null);
+  const galleryTouchStartY = useRef<number | null>(null);
+  const galleryControlsTimer = useRef<number | null>(null);
 
   const selectedVariant =
     variants.find((variant) => variant.id === selectedVariantId) ?? null;
@@ -80,6 +91,16 @@ export default function ProductDetail({
     galleryImages[selectedImageIndex]?.url ||
     product.image;
 
+  // Clone the first and last images to create a seamless looping track.
+  const slidingGalleryImages =
+    galleryImages.length > 1
+      ? [
+          galleryImages[galleryImages.length - 1],
+          ...galleryImages,
+          galleryImages[0],
+        ]
+      : galleryImages;
+
   const variantHasStock = selectedVariant
     ? selectedVariant.stockQuantity > 0
     : false;
@@ -109,12 +130,61 @@ export default function ProductDetail({
       dimensions.width !== null ||
       dimensions.height !== null);
 
+  // Automatically hide gallery controls after a short pause.
+  useEffect(() => {
+    if (!galleryControlsVisible) return;
+
+    const timeout = window.setTimeout(() => {
+      setGalleryControlsVisible(false);
+    }, 2800);
+
+    return () => window.clearTimeout(timeout);
+  }, [galleryControlsVisible, selectedImageIndex, selectedVariantImage]);
+
+  function showGalleryControls() {
+    setGalleryControlsVisible(true);
+
+    if (galleryControlsTimer.current) {
+      window.clearTimeout(galleryControlsTimer.current);
+    }
+
+    galleryControlsTimer.current = window.setTimeout(() => {
+      setGalleryControlsVisible(false);
+    }, 2800);
+  }
+
+  function toggleGalleryControls() {
+    if (galleryControlsVisible) {
+      if (galleryControlsTimer.current) {
+        window.clearTimeout(galleryControlsTimer.current);
+      }
+
+      setGalleryControlsVisible(false);
+    } else {
+      showGalleryControls();
+    }
+  }
+
+  useEffect(() => {
+    galleryControlsTimer.current = window.setTimeout(() => {
+      setGalleryControlsVisible(false);
+    }, 2800);
+
+    return () => {
+      if (galleryControlsTimer.current !== null) {
+        window.clearTimeout(galleryControlsTimer.current);
+      }
+    };
+  }, []);
+
   function selectVariant(variantId: string) {
     setSelectedVariantId(variantId);
     setQuantity(1);
     setMessage("");
     setAdded(false);
     setSelectedImageIndex(0);
+    setGalleryTrackIndex(1);
+    showGalleryControls();
   }
 
   function changeImage(direction: -1 | 1) {
@@ -125,6 +195,73 @@ export default function ProductDetail({
         (current + direction + galleryImages.length) % galleryImages.length
       );
     });
+
+    setGalleryTrackIndex((current) => current + direction);
+    showGalleryControls();
+  }
+
+  // Reset the track position after reaching either cloned edge image.
+  // The reset happens without animation, making the carousel loop seamlessly.
+  function handleGalleryTransitionEnd() {
+    if (galleryImages.length <= 1) return;
+
+    if (galleryTrackIndex === 0) {
+      setGalleryTrackIndex(galleryImages.length);
+    } else if (galleryTrackIndex === galleryImages.length + 1) {
+      setGalleryTrackIndex(1);
+    }
+  }
+
+  function selectGalleryImage(index: number) {
+    if (index < 0 || index >= galleryImages.length) return;
+
+    setSelectedImageIndex(index);
+    setGalleryTrackIndex(index + 1);
+    showGalleryControls();
+  }
+
+  function handleGalleryTouchStart(event: React.TouchEvent<HTMLDivElement>) {
+    galleryTouchStartX.current = event.touches[0]?.clientX ?? null;
+    galleryTouchStartY.current = event.touches[0]?.clientY ?? null;
+
+    showGalleryControls();
+  }
+
+  function handleGalleryTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
+    if (
+      galleryTouchStartX.current === null ||
+      galleryImages.length <= 1 ||
+      selectedVariantImage
+    ) {
+      galleryTouchStartX.current = null;
+      galleryTouchStartY.current = null;
+      return;
+    }
+
+    const touchEndX = event.changedTouches[0]?.clientX;
+    const touchEndY = event.changedTouches[0]?.clientY;
+
+    if (touchEndX === undefined || touchEndY === undefined) {
+      galleryTouchStartX.current = null;
+      galleryTouchStartY.current = null;
+      return;
+    }
+
+    const deltaX = touchEndX - galleryTouchStartX.current;
+    const deltaY = touchEndY - (galleryTouchStartY.current ?? touchEndY);
+
+    const isHorizontalSwipe =
+      Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY);
+
+    if (isHorizontalSwipe) {
+      // Stop the swipe from also triggering the gallery tap behaviour.
+      event.preventDefault();
+
+      changeImage(deltaX < 0 ? 1 : -1);
+    }
+
+    galleryTouchStartX.current = null;
+    galleryTouchStartY.current = null;
   }
 
   // Move the related-products carousel by approximately one card.
@@ -153,8 +290,7 @@ export default function ProductDetail({
     });
   }
 
-  // Initialize in the middle copy and silently reposition after scrolling
-  // into either duplicated copy. This keeps the carousel visually continuous.
+  // Initialize the related-products carousel in its middle copy.
   useEffect(() => {
     const container = relatedProductsRef.current;
 
@@ -201,18 +337,12 @@ export default function ProductDetail({
 
       const position = container.scrollLeft;
 
-      // If we've entered the first copy, jump to its equivalent
-      // position in the middle copy.
       if (position < copyWidth) {
         container.scrollTo({
           left: position + copyWidth,
           behavior: "instant",
         });
-      }
-
-      // If we've entered the third copy, jump to its equivalent
-      // position in the middle copy.
-      else if (position >= copyWidth * 2) {
+      } else if (position >= copyWidth * 2) {
         container.scrollTo({
           left: position - copyWidth,
           behavior: "instant",
@@ -305,21 +435,61 @@ export default function ProductDetail({
       </div>
 
       {/* PRODUCT */}
-      <section className="mx-auto grid max-w-[1440px] gap-10 px-5 py-9 sm:px-8 sm:py-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-20 lg:px-16 lg:py-16">
+      <section className="mx-auto grid max-w-[1440px] gap-10 px-5 py-7 sm:px-8 sm:py-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-20 lg:px-16 lg:py-16">
+        {/* MOBILE BACK TO COLLECTION */}
+        <div className="lg:hidden">
+          <Link
+            href="/shop"
+            className="inline-flex items-center gap-2 font-mono text-[9px] tracking-[0.13em] text-[#8b6d66] transition-colors hover:text-[#470d20]"
+          >
+            <ArrowLeft size={13} />
+            BACK TO COLLECTION
+          </Link>
+        </div>
+
         {/* IMAGE GALLERY */}
         <div>
-          <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#e8dece]">
-            {currentImage ? (
+          <div
+            className="relative aspect-square overflow-hidden rounded-2xl bg-[#e8dece] touch-pan-y"
+            onClick={toggleGalleryControls}
+            onTouchStart={handleGalleryTouchStart}
+            onTouchEnd={handleGalleryTouchEnd}
+            onTouchCancel={() => {
+              galleryTouchStartX.current = null;
+              galleryTouchStartY.current = null;
+            }}
+          >
+            {/* SLIDING IMAGE TRACK */}
+            {slidingGalleryImages.length > 0 ? (
+              <div
+                className="flex h-full w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{
+                  transform: `translateX(-${galleryTrackIndex * 100}%)`,
+                }}
+                onTransitionEnd={handleGalleryTransitionEnd}
+              >
+                {slidingGalleryImages.map((image, index) => (
+                  <div
+                    key={`${image.id}-${index}`}
+                    className="h-full w-full shrink-0"
+                  >
+                    <img
+                      src={image.url}
+                      alt={image.alt || product.name}
+                      className="h-full w-full select-none object-cover"
+                      fetchPriority={index === 1 ? "high" : "auto"}
+                      draggable={false}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : currentImage ? (
               <img
-                key={currentImage}
                 src={currentImage}
-                alt={
-                  selectedVariantImage
-                    ? `${product.name} - ${selectedVariant?.name}`
-                    : galleryImages[selectedImageIndex]?.alt || product.name
-                }
+                alt={product.name}
                 className="h-full w-full object-cover"
                 fetchPriority="high"
+                draggable={false}
               />
             ) : (
               <div className="flex h-full items-center justify-center">
@@ -329,52 +499,65 @@ export default function ProductDetail({
               </div>
             )}
 
-            {(currentDiscountPercent > 0 || product.badge) && (
-              <span className="absolute top-5 left-5 rounded-full bg-[#f1e8d8] px-4 py-2.5 font-mono text-[9px] tracking-[0.13em] text-[#470d20]">
-                {currentDiscountPercent > 0
-                  ? `${currentDiscountPercent}% OFF`
-                  : product.badge}
-              </span>
-            )}
-
-            {product.isBestseller && (
-              <span className="absolute top-5 right-5 bg-[#350817] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#f1e8d8]">
-                BESTSELLER
-              </span>
-            )}
-
-            {galleryImages.length > 1 && !selectedVariantImage && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => changeImage(-1)}
-                  aria-label="Previous product image"
-                  className="absolute top-1/2 left-4 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#f1e8d8]/90 text-[#470d20] shadow-sm transition hover:bg-white"
-                >
-                  <ChevronLeft size={19} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => changeImage(1)}
-                  aria-label="Next product image"
-                  className="absolute top-1/2 right-4 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#f1e8d8]/90 text-[#470d20] shadow-sm transition hover:bg-white"
-                >
-                  <ChevronRight size={19} />
-                </button>
-
-                <span className="absolute right-5 bottom-5 rounded-full bg-[#350817] px-4 py-3 font-mono text-[8px] tracking-[0.15em] text-[#f1e8d8]">
-                  {String(selectedImageIndex + 1).padStart(2, "0")} /{" "}
-                  {String(galleryImages.length).padStart(2, "0")}
+            {/* GALLERY CONTROLS */}
+            <div
+              className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${
+                galleryControlsVisible ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              {(currentDiscountPercent > 0 || product.badge) && (
+                <span className="absolute top-5 left-5 rounded-full bg-[#f1e8d8] px-4 py-2.5 font-mono text-[9px] tracking-[0.13em] text-[#470d20]">
+                  {currentDiscountPercent > 0
+                    ? `${currentDiscountPercent}% OFF`
+                    : product.badge}
                 </span>
-              </>
-            )}
+              )}
 
-            {!galleryImages.length && (
-              <span className="absolute right-5 bottom-5 rounded-full bg-[#350817] px-4 py-3 font-mono text-[8px] tracking-[0.15em] text-[#f1e8d8]">
-                AURELIS SELECTION
-              </span>
-            )}
+              {product.isBestseller && (
+                <span className="absolute top-5 right-5 bg-[#350817] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#f1e8d8]">
+                  BESTSELLER
+                </span>
+              )}
+
+              {galleryImages.length > 1 && !selectedVariantImage && (
+                <>
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      changeImage(-1);
+                    }}
+                    aria-label="Previous product image"
+                    className="pointer-events-auto absolute top-1/2 left-4 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#f1e8d8]/90 text-[#470d20] shadow-sm transition hover:bg-white"
+                  >
+                    <ChevronLeft size={19} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      changeImage(1);
+                    }}
+                    aria-label="Next product image"
+                    className="pointer-events-auto absolute top-1/2 right-4 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#f1e8d8]/90 text-[#470d20] shadow-sm transition hover:bg-white"
+                  >
+                    <ChevronRight size={19} />
+                  </button>
+
+                  <span className="absolute right-5 bottom-5 rounded-full bg-[#350817] px-4 py-3 font-mono text-[8px] tracking-[0.15em] text-[#f1e8d8]">
+                    {String(selectedImageIndex + 1).padStart(2, "0")} /{" "}
+                    {String(galleryImages.length).padStart(2, "0")}
+                  </span>
+                </>
+              )}
+
+              {!galleryImages.length && (
+                <span className="absolute right-5 bottom-5 rounded-full bg-[#350817] px-4 py-3 font-mono text-[8px] tracking-[0.15em] text-[#f1e8d8]">
+                  AURELIS SELECTION
+                </span>
+              )}
+            </div>
           </div>
 
           {/* THUMBNAILS */}
@@ -388,7 +571,7 @@ export default function ProductDetail({
                   <button
                     key={image.id}
                     type="button"
-                    onClick={() => setSelectedImageIndex(index)}
+                    onClick={() => selectGalleryImage(index)}
                     aria-label={`View product image ${index + 1}`}
                     aria-pressed={isSelected}
                     className={`aspect-square overflow-hidden rounded-lg border-2 transition ${
@@ -422,9 +605,10 @@ export default function ProductDetail({
 
         {/* PRODUCT INFORMATION */}
         <div className="flex flex-col lg:pt-8">
+          {/* DESKTOP BACK TO COLLECTION */}
           <Link
             href="/shop"
-            className="mb-10 inline-flex w-fit items-center gap-2 font-mono text-[9px] tracking-[0.13em] text-[#8b6d66] transition-colors hover:text-[#470d20]"
+            className="mb-10 hidden w-fit items-center gap-2 font-mono text-[9px] tracking-[0.13em] text-[#8b6d66] transition-colors hover:text-[#470d20] lg:inline-flex"
           >
             <ArrowLeft size={13} />
             BACK TO COLLECTION

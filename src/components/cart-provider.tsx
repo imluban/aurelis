@@ -35,8 +35,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const providerId = useId();
 
   useEffect(() => {
-    setItems(readCart());
-    setIsReady(true);
+    // Defer initial loading to avoid synchronous state updates in the effect.
+    const initializationTimer = window.setTimeout(() => {
+      setItems(readCart());
+      setIsReady(true);
+    }, 0);
 
     const syncCart = (event: Event) => {
       // Ignore this provider's own write event.
@@ -60,6 +63,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     window.addEventListener("storage", syncStorage);
 
     return () => {
+      window.clearTimeout(initializationTimer);
       window.removeEventListener(CART_EVENT, syncCart);
       window.removeEventListener("storage", syncStorage);
     };
