@@ -563,15 +563,23 @@ export async function getStorefrontProductBySlug(slug: string) {
     .filter((variant) => variant.productId === product.id)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
-  // Show up to 12 other products with actual available stock.
-  // Exclude the current product, sold-out products, and backorder-only products.
-  const relatedProducts = catalogue.products
-    .filter(
-      (item) =>
-        item.id !== product.id &&
-        item.category === product.category &&
-        item.availability === "IN STOCK",
-    )
+  // Build recommendations from every published product that has
+  // actual stock. Prefer the same category, then include other categories.
+  const inStockProducts = catalogue.products.filter((item) => {
+    if (item.id === product.id) return false;
+
+    // Use the mapped availability, which accounts for active variants
+    // and product-level stock.
+    return item.availability === "IN STOCK";
+  });
+
+  const relatedProducts = inStockProducts
+    .sort((a, b) => {
+      const aSameCategory = a.category === product.category ? 1 : 0;
+      const bSameCategory = b.category === product.category ? 1 : 0;
+
+      return bSameCategory - aSameCategory || b.date - a.date;
+    })
     .slice(0, 12);
 
   return {

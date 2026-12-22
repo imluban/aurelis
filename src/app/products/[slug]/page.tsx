@@ -128,14 +128,16 @@ async function ProductContent({ params }: ProductPageProps) {
   }
 
   const relatedProducts = catalogue.products
-    .filter((item) => item.id !== product.id)
+    .filter(
+      (item) => item.id !== product.id && item.availability === "IN STOCK",
+    )
     .sort((a, b) => {
       const aSameCategory = a.category === product.category ? 1 : 0;
       const bSameCategory = b.category === product.category ? 1 : 0;
 
       return bSameCategory - aSameCategory;
     })
-    .slice(0, 3);
+    .slice(0, 12);
 
   const variants = catalogue.variants
     .filter((variant) => variant.productId === product.id)
