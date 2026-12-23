@@ -1054,6 +1054,7 @@ export default function ProductDetail({
                 </button>
               )}
 
+
               {/* THREE NATURAL-WIDTH COPIES */}
               <div
                 ref={relatedProductsRef}
