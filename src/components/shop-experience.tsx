@@ -397,9 +397,9 @@ export default function ShopExperience({
           <div className="mt-8 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <form
               onSubmit={(event) => event.preventDefault()}
-              className="flex min-h-[50px] w-full items-center gap-3 border-b border-[#470d20]/35 lg:max-w-[420px]"
+              className="flex min-h-[43px] w-full items-center gap-3 rounded-md border border-[#470d20]/20 bg-[#f1e8d8] px-3 shadow-sm transition-colors hover:border-[#470d20]/50 focus-within:border-[#470d20] focus-within:ring-1 focus-within:ring-[#470d20]/15 lg:max-w-[420px]"
             >
-              <Search size={17} className="shrink-0 text-[#80645b]" />
+              <Search size={15} className="shrink-0 text-[#80645b]" />
 
               <input
                 type="text"
@@ -407,7 +407,7 @@ export default function ShopExperience({
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search name, brand, SKU, tags..."
                 aria-label="Search products"
-                className="h-12 min-w-0 flex-1 bg-transparent text-sm text-[#470d20] outline-none placeholder:text-[#9a8980]"
+                className="h-full min-h-[41px] min-w-0 flex-1 bg-transparent text-xs text-[#470d20] outline-none placeholder:text-[#80645b]"
               />
 
               {query && (
@@ -415,9 +415,9 @@ export default function ShopExperience({
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label="Clear search"
-                  className="text-[#80645b] transition-colors hover:text-[#470d20]"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#80645b] transition-colors hover:bg-[#470d20]/10 hover:text-[#470d20]"
                 >
-                  <X size={16} />
+                  <X size={14} />
                 </button>
               )}
             </form>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { useCart } from "@/components/cart-provider";
 import StorefrontHeader from "@/components/storefront-header";
 import { formatPrice, type Product } from "@/lib/products";
@@ -33,6 +34,15 @@ type SortOption =
   | "price-high"
   | "discount";
 
+type FlyingProduct = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  x: number;
+  y: number;
+};
+
 function getProductSearchText(product: Product): string {
   return [
     product.name,
@@ -57,8 +67,14 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
   const { addItem } = useCart();
 
   const [added, setAdded] = useState(false);
+  const [flyingProduct, setFlyingProduct] = useState<FlyingProduct | null>(
+    null,
+  );
+
+  const imageContainerRef = useRef<HTMLDivElement>(null);
 
   const isSoldOut = product.availability === "SOLD OUT";
+  const isBackorder = product.availability === "AVAILABLE ON BACKORDER";
   const isAvailable = !isSoldOut;
 
   const discountPercent = product.discountPercent ?? 0;
@@ -76,6 +92,31 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
 
   function handleAddToBag() {
     if (!isAvailable) return;
+
+    const imageElement = imageContainerRef.current;
+    const cartButton = document.querySelector<HTMLElement>(
+      "[data-cart-animation-target='true']",
+    );
+
+    if (imageElement && cartButton && product.image) {
+      const imageRect = imageElement.getBoundingClientRect();
+      const cartRect = cartButton.getBoundingClientRect();
+
+      const imageCenterX = imageRect.left + imageRect.width / 2;
+      const imageCenterY = imageRect.top + imageRect.height / 2;
+
+      const cartCenterX = cartRect.left + cartRect.width / 2;
+      const cartCenterY = cartRect.top + cartRect.height / 2;
+
+      setFlyingProduct({
+        left: imageRect.left,
+        top: imageRect.top,
+        width: imageRect.width,
+        height: imageRect.height,
+        x: cartCenterX - imageCenterX,
+        y: cartCenterY - imageCenterY,
+      });
+    }
 
     addItem(
       {
@@ -101,7 +142,10 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
         href={`/products/${product.slug}`}
         className="block rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[#64152f] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f8f4ed]"
       >
-        <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#e8dece]">
+        <div
+          ref={imageContainerRef}
+          className="relative aspect-square overflow-hidden rounded-2xl bg-[#e8dece]"
+        >
           {product.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -162,7 +206,7 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
           )}
         </div>
 
-        {/* ADD TO BAG */}
+        {/* ADD TO BAG / PRE-ORDER */}
         <button
           type="button"
           onClick={handleAddToBag}
@@ -183,16 +227,54 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
           ) : added ? (
             <>
               <Check size={14} className="text-[#e1cdb2]" />
-              ADDED TO BAG
+              {isBackorder ? "PRE-ORDER ADDED" : "ADDED TO BAG"}
             </>
           ) : (
             <>
               <ShoppingBag size={14} />
-              ADD TO BAG
+              {isBackorder ? "PRE-ORDER" : "ADD TO BAG"}
             </>
           )}
         </button>
       </div>
+
+      {/* FLY-TO-CART PRODUCT IMAGE */}
+      {flyingProduct && product.image && (
+        <motion.img
+          key={`${product.id}-${flyingProduct.left}-${flyingProduct.top}`}
+          src={product.image}
+          alt=""
+          aria-hidden="true"
+          initial={{
+            x: 0,
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            rotate: 0,
+            borderRadius: "16px",
+          }}
+          animate={{
+            x: flyingProduct.x,
+            y: flyingProduct.y,
+            scale: 0.035,
+            opacity: 0.1,
+            rotate: 12,
+            borderRadius: "50%",
+          }}
+          transition={{
+            duration: 0.75,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+          onAnimationComplete={() => setFlyingProduct(null)}
+          className="pointer-events-none fixed z-[100] object-cover shadow-2xl"
+          style={{
+            left: flyingProduct.left,
+            top: flyingProduct.top,
+            width: flyingProduct.width,
+            height: flyingProduct.height,
+          }}
+        />
+      )}
     </article>
   );
 }
@@ -425,23 +507,8 @@ export default function StorefrontCatalogue({
       )}
 
       {/* PRODUCTS */}
-      <section className="px-5 pb-20 sm:px-8 lg:px-16 lg:pb-24">
+      <section className="px-5 pt-8 pb-20 sm:px-8 sm:pt-10 sm:pb-20 lg:px-16 lg:pt-12 lg:pb-24">
         <div className="mx-auto max-w-[1440px]">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-5 border-b border-[#470d20]/15 pb-6">
-            <div>
-              <h2 className="mt-3 pt-3 font-serif text-4xl tracking-[-0.035em]">
-                {isCollections
-                  ? "Discover the pieces."
-                  : "Inside this collection."}
-              </h2>
-            </div>
-
-            <span className="font-mono text-[9px] tracking-[0.12em] text-[#594943]">
-              {filteredProducts.length}{" "}
-              {filteredProducts.length === 1 ? "PRODUCT" : "PRODUCTS"}
-            </span>
-          </div>
-
           {/* CATALOGUE CONTROLS */}
           <div className="mb-8 flex flex-col gap-4 border-b border-[#470d20]/10 pb-6 lg:flex-row lg:items-center lg:justify-between">
             {/* SEARCH */}
