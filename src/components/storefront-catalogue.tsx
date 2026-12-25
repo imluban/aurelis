@@ -1,8 +1,22 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useCart } from "@/components/cart-provider";
 import StorefrontHeader from "@/components/storefront-header";
 import { formatPrice, type Product } from "@/lib/products";
 import type { StorefrontCategory } from "@/lib/catalogue";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import {
+  ArrowDownUp,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Search,
+  ShoppingBag,
+  X,
+} from "lucide-react";
 
 type Props = {
   mode: "collections" | "category";
@@ -12,115 +26,174 @@ type Props = {
   error?: string | null;
 };
 
-function ProductGrid({ products }: { products: Product[] }) {
-  if (products.length === 0) {
-    return (
-      <div className="border border-[#470d20]/15 bg-white/50 px-6 py-20 text-center">
-        <p className="font-mono text-[9px] tracking-[0.2em] text-[#6b514b]">
-          NOTHING HERE JUST YET
-        </p>
-        <h3 className="mt-4 font-serif text-3xl text-[#470d20]">
-          Something is on its way.
-        </h3>
-        <p className="mt-3 text-sm text-[#594943]">
-          Check back soon for new additions to this collection.
-        </p>
-      </div>
+type SortOption =
+  | "featured"
+  | "newest"
+  | "price-low"
+  | "price-high"
+  | "discount";
+
+function getProductSearchText(product: Product): string {
+  return [
+    product.name,
+    product.brand,
+    product.sku,
+    product.category,
+    product.badge,
+    product.shortDescription,
+    product.description,
+    ...(product.tags ?? []),
+    ...(product.attributes ?? []).flatMap((attribute) => [
+      attribute.name,
+      attribute.value,
+    ]),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+}
+
+function ProductCard({ product, index }: { product: Product; index: number }) {
+  const { addItem } = useCart();
+
+  const [added, setAdded] = useState(false);
+
+  const isSoldOut = product.availability === "SOLD OUT";
+  const isAvailable = !isSoldOut;
+
+  const discountPercent = product.discountPercent ?? 0;
+
+  const savings =
+    product.oldPrice !== null &&
+    product.oldPrice !== undefined &&
+    product.oldPrice > product.price
+      ? product.oldPrice - product.price
+      : 0;
+
+  const isDiscounted = savings > 0 && discountPercent > 0;
+
+  const badge = isDiscounted ? `${discountPercent}% OFF` : product.badge;
+
+  function handleAddToBag() {
+    if (!isAvailable) return;
+
+    addItem(
+      {
+        id: product.id,
+        productId: product.id,
+        variantId: null,
+        variantName: null,
+        slug: product.slug,
+        name: product.name,
+        price: product.price,
+        image: product.image,
+      },
+      1,
     );
+
+    setAdded(true);
   }
 
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 sm:gap-y-12 xl:grid-cols-3">
-      {products.map((product, index) => {
-        const discountPercent = product.discountPercent ?? 0;
+    <article className="group min-w-0">
+      {/* PRODUCT IMAGE */}
+      <Link
+        href={`/products/${product.slug}`}
+        className="block rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[#64152f] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f8f4ed]"
+      >
+        <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#e8dece]">
+          {product.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={product.image}
+              alt={
+                product.images?.find((image) => image.isPrimary)?.alt ||
+                product.name
+              }
+              loading={index < 3 ? "eager" : "lazy"}
+              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.045]"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <span className="font-serif text-3xl italic text-[#806b57]">
+                AURELIS
+              </span>
+            </div>
+          )}
 
-        return (
-          <article key={product.id} className="group min-w-0 rounded-2xl">
-            <Link
-              href={`/products/${product.slug}`}
-              className="block rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[#64152f] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f8f4ed]"
-            >
-              <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#e8dece]">
-                {product.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    loading={index < 3 ? "eager" : "lazy"}
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center">
-                    <span className="font-serif text-3xl italic text-[#806b57]">
-                      AURELIS
-                    </span>
-                  </div>
-                )}
+          {badge && (
+            <span className="absolute top-3 left-3 rounded-full bg-[#f1e8d8] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#470d20]">
+              {badge}
+            </span>
+          )}
+        </div>
+      </Link>
 
-                {(discountPercent > 0 || product.badge) && (
-                  <span className="absolute top-3 left-3 rounded-full bg-[#f1e8d8] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#470d20]">
-                    {discountPercent > 0
-                      ? `${discountPercent}% OFF`
-                      : product.badge}
-                  </span>
-                )}
+      {/* PRODUCT INFORMATION */}
+      <div className="pt-4">
+        <Link href={`/products/${product.slug}`}>
+          <h3 className="mt-1 font-serif text-lg leading-tight text-[#470d20] transition-colors duration-300 group-hover:text-[#64152f] sm:text-xl">
+            {product.name}
+          </h3>
+        </Link>
 
-                {product.availability === "Sold out" && (
-                  <span className="absolute bottom-3 left-3 rounded-full bg-[#350817] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#f1e8d8]">
-                    SOLD OUT
-                  </span>
-                )}
+        {product.shortDescription && (
+          <p className="mt-2 line-clamp-2 text-xs leading-5 text-[#6b514b]">
+            {product.shortDescription}
+          </p>
+        )}
 
-                <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#f1e8d8] text-[#470d20] opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
-                  <ArrowUpRight size={16} />
-                </span>
-              </div>
+        {/* PRICE */}
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-sm font-semibold text-[#350817]">
+            {formatPrice(product.price)}
+          </span>
 
-              <div className="mt-4">
-                {product.brand && (
-                  <p className="mb-1 font-mono text-[8px] tracking-[0.13em] text-[#806b57] uppercase">
-                    {product.brand}
-                  </p>
-                )}
+          {isDiscounted && product.oldPrice !== null && (
+            <span className="text-xs text-[#8b8178] line-through">
+              {formatPrice(product.oldPrice)}
+            </span>
+          )}
 
-                <p className="font-mono text-[8px] tracking-[0.15em] text-[#6b514b] uppercase">
-                  {product.category}
-                </p>
+          {isDiscounted && (
+            <span className="font-mono text-[8px] tracking-[0.08em] text-[#8b6d66]">
+              SAVE {formatPrice(savings)}
+            </span>
+          )}
+        </div>
 
-                <h3 className="mt-2 font-serif text-lg leading-tight text-[#470d20] transition-colors duration-300 group-hover:text-[#64152f] sm:text-xl">
-                  {product.name}
-                </h3>
-
-                {product.shortDescription && (
-                  <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#6b514b]">
-                    {product.shortDescription}
-                  </p>
-                )}
-
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-[#350817]">
-                    {formatPrice(product.price)}
-                  </span>
-
-                  {product.oldPrice !== null &&
-                    product.oldPrice !== undefined && (
-                      <span className="text-xs text-[#8b8178] line-through">
-                        {formatPrice(product.oldPrice)}
-                      </span>
-                    )}
-
-                  {discountPercent > 0 && (
-                    <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
-                      SAVE {discountPercent}%
-                    </span>
-                  )}
-                </div>
-              </div>
-            </Link>
-          </article>
-        );
-      })}
-    </div>
+        {/* ADD TO BAG */}
+        <button
+          type="button"
+          onClick={handleAddToBag}
+          disabled={!isAvailable}
+          className={`mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-3 py-3 font-mono text-[8px] tracking-[0.12em] uppercase transition-all duration-300 sm:text-[9px] ${
+            !isAvailable
+              ? "cursor-not-allowed border border-[#8b6d66]/25 bg-[#e8dece] text-[#8b6d66]"
+              : added
+                ? "border border-[#64152f] bg-[#64152f] text-[#f1e8d8]"
+                : "border border-[#470d20] bg-[#470d20] text-[#f1e8d8] hover:border-[#64152f] hover:bg-[#64152f]"
+          }`}
+        >
+          {!isAvailable ? (
+            <>
+              <ShoppingBag size={14} />
+              OUT OF STOCK
+            </>
+          ) : added ? (
+            <>
+              <Check size={14} className="text-[#e1cdb2]" />
+              ADDED TO BAG
+            </>
+          ) : (
+            <>
+              <ShoppingBag size={14} />
+              ADD TO BAG
+            </>
+          )}
+        </button>
+      </div>
+    </article>
   );
 }
 
@@ -131,7 +204,81 @@ export default function StorefrontCatalogue({
   activeCategory,
   error,
 }: Props) {
+  const router = useRouter();
+
   const isCollections = mode === "collections";
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sort, setSort] = useState<SortOption>("featured");
+
+  // FILTERING AND SORTING
+  const filteredProducts = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
+    const result = products.filter((product) => {
+      if (!normalizedQuery) return true;
+
+      return getProductSearchText(product).includes(normalizedQuery);
+    });
+
+    switch (sort) {
+      case "newest":
+        result.sort((a, b) => b.date - a.date);
+        break;
+
+      case "price-low":
+        result.sort((a, b) => a.price - b.price);
+        break;
+
+      case "price-high":
+        result.sort((a, b) => b.price - a.price);
+        break;
+
+      case "discount":
+        result.sort(
+          (a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0),
+        );
+        break;
+
+      case "featured":
+      default:
+        result.sort((a, b) => {
+          const aPriority =
+            (a.isFeatured ? 4 : 0) +
+            (a.isBestseller ? 2 : 0) +
+            (a.isNewArrival ? 1 : 0);
+
+          const bPriority =
+            (b.isFeatured ? 4 : 0) +
+            (b.isBestseller ? 2 : 0) +
+            (b.isNewArrival ? 1 : 0);
+
+          if (aPriority !== bPriority) {
+            return bPriority - aPriority;
+          }
+
+          return b.date - a.date;
+        });
+        break;
+    }
+
+    return result;
+  }, [products, searchQuery, sort]);
+
+  function handleCategoryChange(value: string) {
+    if (value === "all") {
+      router.push("/collections");
+      return;
+    }
+
+    router.push(`/categories/${value}`);
+  }
+
+  function clearSearch() {
+    setSearchQuery("");
+  }
+
+  const activeCategoryValue = activeCategory?.slug ?? "all";
 
   return (
     <main className="min-h-screen bg-[#f8f4ed] text-[#470d20]">
@@ -150,6 +297,7 @@ export default function StorefrontCatalogue({
             >
               Home
             </Link>
+
             <span>/</span>
 
             {isCollections ? (
@@ -162,7 +310,9 @@ export default function StorefrontCatalogue({
                 >
                   Collections
                 </Link>
+
                 <span>/</span>
+
                 <span className="text-[#f1e8d8]">{activeCategory?.name}</span>
               </>
             )}
@@ -216,6 +366,7 @@ export default function StorefrontCatalogue({
                 <p className="font-mono text-[9px] tracking-[0.2em] text-[#6b514b]">
                   FIND YOUR SOMETHING
                 </p>
+
                 <h2 className="mt-3 font-serif text-4xl tracking-[-0.035em] sm:text-5xl">
                   Explore our world.
                 </h2>
@@ -286,21 +437,171 @@ export default function StorefrontCatalogue({
             </div>
 
             <span className="font-mono text-[9px] tracking-[0.12em] text-[#594943]">
-              {products.length} {products.length === 1 ? "PRODUCT" : "PRODUCTS"}
+              {filteredProducts.length}{" "}
+              {filteredProducts.length === 1 ? "PRODUCT" : "PRODUCTS"}
             </span>
           </div>
 
+          {/* CATALOGUE CONTROLS */}
+          <div className="mb-8 flex flex-col gap-4 border-b border-[#470d20]/10 pb-6 lg:flex-row lg:items-center lg:justify-between">
+            {/* SEARCH */}
+            <div className="relative w-full lg:max-w-[360px]">
+              <Search
+                size={15}
+                className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[#80645b]"
+              />
+
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search this collection..."
+                aria-label="Search products"
+                className="w-full rounded-md border border-[#470d20]/20 bg-[#f1e8d8] py-3 pr-11 pl-11 text-xs text-[#470d20] outline-none transition-colors placeholder:text-[#80645b] hover:border-[#470d20]/50 focus:border-[#470d20] focus:ring-1 focus:ring-[#470d20]/15"
+              />
+
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-3 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[#80645b] transition-colors hover:bg-[#470d20]/10 hover:text-[#470d20]"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+              {/* CATEGORY DROPDOWN */}
+              <label className="flex min-w-0 items-center gap-3">
+                <span className="shrink-0 font-mono text-[9px] tracking-[0.12em] text-[#80645b]">
+                  CATEGORY
+                </span>
+
+                <div className="relative min-w-0">
+                  <select
+                    value={activeCategoryValue}
+                    onChange={(event) =>
+                      handleCategoryChange(event.target.value)
+                    }
+                    aria-label="Browse category"
+                    className="min-w-0 max-w-[190px] cursor-pointer appearance-none rounded-md border border-[#470d20]/20 bg-[#f1e8d8] py-3 pr-9 pl-3 text-xs text-[#470d20] shadow-sm outline-none transition-colors hover:border-[#470d20]/50 focus:border-[#470d20] focus:ring-1 focus:ring-[#470d20]/15"
+                  >
+                    <option value="all">All categories</option>
+
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.slug}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[#8b6d66]">
+                    <ChevronDown size={14} />
+                  </span>
+                </div>
+              </label>
+
+              {/* SORT DROPDOWN */}
+              <label className="flex min-w-0 items-center gap-3">
+                <ArrowDownUp
+                  size={14}
+                  className="hidden text-[#80645b] sm:block"
+                />
+
+                <span className="shrink-0 font-mono text-[9px] tracking-[0.12em] text-[#80645b]">
+                  SORT BY
+                </span>
+
+                <div className="relative">
+                  <select
+                    value={sort}
+                    onChange={(event) =>
+                      setSort(event.target.value as SortOption)
+                    }
+                    aria-label="Sort products"
+                    className="min-w-[145px] cursor-pointer appearance-none rounded-md border border-[#470d20]/20 bg-[#f1e8d8] py-3 pr-9 pl-3 text-xs text-[#470d20] shadow-sm outline-none transition-colors hover:border-[#470d20]/50 focus:border-[#470d20] focus:ring-1 focus:ring-[#470d20]/15"
+                  >
+                    <option value="featured">Featured</option>
+                    <option value="newest">Newest</option>
+                    <option value="price-low">Price: Low to high</option>
+                    <option value="price-high">Price: High to low</option>
+                    <option value="discount">Biggest discount</option>
+                  </select>
+
+                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[#8b6d66]">
+                    <ChevronDown size={14} />
+                  </span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          {/* ACTIVE SEARCH */}
+          {searchQuery.trim() && (
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-[#6b514b]">
+                Showing results for{" "}
+                <span className="font-semibold text-[#470d20]">
+                  &ldquo;{searchQuery.trim()}&rdquo;
+                </span>
+              </p>
+
+              <button
+                type="button"
+                onClick={clearSearch}
+                className="font-mono text-[9px] tracking-[0.12em] text-[#64152f] underline underline-offset-4 transition-colors hover:text-[#350817]"
+              >
+                CLEAR SEARCH
+              </button>
+            </div>
+          )}
+
+          {/* PRODUCT GRID */}
           {error ? (
             <div className="border border-[#470d20]/15 bg-white/50 p-8 text-center">
               <p className="font-serif text-2xl text-[#470d20]">
                 We couldn&apos;t load the catalogue.
               </p>
+
               <p className="mt-2 text-sm text-[#594943]">
                 Please try again in a little while.
               </p>
             </div>
+          ) : filteredProducts.length > 0 ? (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-12">
+              {filteredProducts.map((product, index) => (
+                <ProductCard key={product.id} product={product} index={index} />
+              ))}
+            </div>
           ) : (
-            <ProductGrid products={products} />
+            <div className="border border-[#470d20]/15 bg-white/50 px-6 py-20 text-center">
+              <p className="font-mono text-[9px] tracking-[0.2em] text-[#6b514b]">
+                NOTHING HERE JUST YET
+              </p>
+
+              <h3 className="mt-4 font-serif text-3xl text-[#470d20]">
+                Something is on its way.
+              </h3>
+
+              <p className="mt-3 text-sm text-[#594943]">
+                {searchQuery.trim()
+                  ? "Try another search or clear your search to see all products."
+                  : "Check back soon for new additions to this collection."}
+              </p>
+
+              {searchQuery.trim() && (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#470d20] px-6 py-3 font-mono text-[9px] tracking-[0.12em] text-[#f1e8d8] transition-colors hover:bg-[#64152f]"
+                >
+                  CLEAR SEARCH
+                  <X size={13} />
+                </button>
+              )}
+            </div>
           )}
 
           {isCollections && (
@@ -325,6 +626,7 @@ export default function StorefrontCatalogue({
         <p className="font-mono text-[9px] tracking-[0.2em] text-[#e1cdb2]">
           BEYOND ORDINARY, WITHIN REACH.
         </p>
+
         <p className="mx-auto mt-4 max-w-[600px] font-serif text-3xl leading-tight sm:text-4xl">
           Good things are worth taking your time to discover.
         </p>

@@ -321,6 +321,7 @@ export default function StorefrontHeader() {
               type="button"
               aria-label={`Open shopping bag, ${itemCount} items`}
               aria-expanded={bagOpen}
+              data-cart-animation-target="true"
               onClick={() => togglePanel("bag")}
               className="relative flex h-9 w-9 items-center justify-center rounded-full border border-transparent bg-transparent text-[#470d20] transition-colors duration-200 hover:border-[#470d20]/15 hover:bg-[#470d20]/[0.07] hover:text-[#9b6b70]"
               style={bagOpen ? activeNavStyle : undefined}
