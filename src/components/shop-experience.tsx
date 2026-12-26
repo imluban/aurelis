@@ -87,9 +87,6 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
 
   const badge = isDiscounted ? `${discountPercent}% OFF` : product.badge;
 
-  const reviewCount = product.reviewCount ?? 0;
-  const averageRating = product.averageRating ?? 0;
-
   function handleAddToBag() {
     if (!isAvailable) return;
 

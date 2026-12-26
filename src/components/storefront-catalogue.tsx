@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "motion/react";
@@ -11,7 +11,6 @@ import type { StorefrontCategory } from "@/lib/catalogue";
 import {
   ArrowDownUp,
   ArrowRight,
-  ArrowUpRight,
   Check,
   ChevronDown,
   Search,
@@ -90,9 +89,6 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
   const isDiscounted = savings > 0 && discountPercent > 0;
 
   const badge = isDiscounted ? `${discountPercent}% OFF` : product.badge;
-
-  const reviewCount = product.reviewCount ?? 0;
-  const averageRating = product.averageRating ?? 0;
 
   function handleAddToBag() {
     if (!isAvailable) return;
@@ -323,6 +319,63 @@ export default function StorefrontCatalogue({
   const [searchQuery, setSearchQuery] = useState("");
   const [sort, setSort] = useState<SortOption>("featured");
 
+  const [isCollectionSliderPaused, setIsCollectionSliderPaused] =
+    useState(false);
+
+  const collectionSliderRef = useRef<HTMLDivElement>(null);
+
+  // AUTOMATIC INFINITE CATEGORY SLIDER
+  useEffect(() => {
+    const slider = collectionSliderRef.current;
+
+    if (!isCollections || categories.length < 2 || !slider) {
+      return;
+    }
+
+    let animationFrame = 0;
+    let previousTime = 0;
+
+    const animate = (time: number) => {
+      if (!slider.isConnected) return;
+
+      if (previousTime === 0) previousTime = time;
+
+      const elapsed = Math.min(time - previousTime, 40);
+      previousTime = time;
+
+      if (!isCollectionSliderPaused) {
+        const firstGroup = slider.firstElementChild as HTMLElement | null;
+
+        if (firstGroup) {
+          const gap =
+            Number.parseFloat(window.getComputedStyle(slider).columnGap) || 0;
+
+          // The first group plus the gap before the second group.
+          const loopWidth = firstGroup.getBoundingClientRect().width + gap;
+
+          if (loopWidth > 0) {
+            // Move left at approximately 34 pixels per second.
+            slider.scrollLeft += elapsed * 0.065;
+
+            // Three copies ensure the browser has enough scrollable
+            // distance to reach this reset point.
+            if (slider.scrollLeft >= loopWidth) {
+              slider.scrollLeft -= loopWidth;
+            }
+          }
+        }
+      }
+
+      animationFrame = window.requestAnimationFrame(animate);
+    };
+
+    animationFrame = window.requestAnimationFrame(animate);
+
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+    };
+  }, [isCollections, categories.length, isCollectionSliderPaused]);
+
   // FILTERING AND SORTING
   const filteredProducts = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -491,23 +544,132 @@ export default function StorefrontCatalogue({
             </div>
           </div>
 
-          {/* INFINITE CATEGORY SLIDER */}
-          <div className="group relative overflow-hidden">
-            <motion.div
-              className="flex w-max"
-              animate={{ x: "-50%" }}
-              transition={{
-                duration: Math.max(25, categories.length * 7),
-                ease: "linear",
-                repeat: Infinity,
-                repeatType: "loop",
+          {/* AUTOMATIC, INFINITE CATEGORY SLIDER */}
+          <div
+            className="group/slider relative"
+            onTouchStart={() => setIsCollectionSliderPaused(true)}
+            onTouchEnd={() => setIsCollectionSliderPaused(false)}
+            onTouchCancel={() => setIsCollectionSliderPaused(false)}
+            onFocusCapture={() => setIsCollectionSliderPaused(true)}
+            onBlurCapture={(event) => {
+              if (
+                !event.currentTarget.contains(
+                  event.relatedTarget as Node | null,
+                )
+              ) {
+                setIsCollectionSliderPaused(false);
+              }
+            }}
+          >
+            {/* LEFT ARROW — DESKTOP */}
+            <button
+              type="button"
+              aria-label="Previous collections"
+              onClick={() => {
+                const slider = collectionSliderRef.current;
+                if (!slider) return;
+
+                const card = slider.querySelector<HTMLElement>(
+                  "[data-collection-card]",
+                );
+
+                const distance =
+                  (card?.getBoundingClientRect().width ?? slider.clientWidth) +
+                  24;
+
+                const firstGroup =
+                  slider.firstElementChild as HTMLElement | null;
+                const gap =
+                  Number.parseFloat(
+                    window.getComputedStyle(slider).columnGap,
+                  ) || 0;
+
+                const loopWidth = firstGroup
+                  ? firstGroup.getBoundingClientRect().width + gap
+                  : 0;
+
+                if (slider.scrollLeft <= 1 && loopWidth > 0) {
+                  slider.scrollLeft = loopWidth;
+                }
+
+                setIsCollectionSliderPaused(true);
+
+                slider.scrollBy({
+                  left: -distance,
+                  behavior: "smooth",
+                });
+
+                window.setTimeout(() => {
+                  setIsCollectionSliderPaused(false);
+                }, 650);
+              }}
+              className="absolute top-1/2 left-5 z-30 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-[#f1e8d8]/40 bg-[#350817]/80 text-[#f8f4ed] opacity-0 shadow-xl backdrop-blur-md transition-all duration-300 hover:scale-110 hover:bg-[#f1e8d8] hover:text-[#470d20] group-hover/slider:opacity-100 focus-visible:opacity-100 md:flex lg:left-8"
+            >
+              <ArrowRight size={19} className="rotate-180" />
+            </button>
+
+            {/* RIGHT ARROW — DESKTOP */}
+            <button
+              type="button"
+              aria-label="Next collections"
+              onClick={() => {
+                const slider = collectionSliderRef.current;
+                if (!slider) return;
+
+                const card = slider.querySelector<HTMLElement>(
+                  "[data-collection-card]",
+                );
+
+                const distance =
+                  (card?.getBoundingClientRect().width ?? slider.clientWidth) +
+                  24;
+
+                const firstGroup =
+                  slider.firstElementChild as HTMLElement | null;
+                const gap =
+                  Number.parseFloat(
+                    window.getComputedStyle(slider).columnGap,
+                  ) || 0;
+
+                const loopWidth = firstGroup
+                  ? firstGroup.getBoundingClientRect().width + gap
+                  : 0;
+
+                if (loopWidth > 0 && slider.scrollLeft >= loopWidth - 2) {
+                  slider.scrollLeft -= loopWidth;
+                }
+
+                setIsCollectionSliderPaused(true);
+
+                slider.scrollBy({
+                  left: distance,
+                  behavior: "smooth",
+                });
+
+                window.setTimeout(() => {
+                  setIsCollectionSliderPaused(false);
+                }, 650);
+              }}
+              className="absolute top-1/2 right-5 z-30 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-[#f1e8d8]/40 bg-[#350817]/80 text-[#f8f4ed] opacity-0 shadow-xl backdrop-blur-md transition-all duration-300 hover:scale-110 hover:bg-[#f1e8d8] hover:text-[#470d20] group-hover/slider:opacity-100 focus-visible:opacity-100 md:flex lg:right-8"
+            >
+              <ArrowRight size={19} />
+            </button>
+
+            {/* SCROLLABLE CATEGORY CARDS */}
+            <div
+              ref={collectionSliderRef}
+              className="flex gap-5 overflow-x-auto overscroll-x-contain px-5 pb-4 sm:gap-6 sm:px-8 lg:px-16 [&::-webkit-scrollbar]:hidden"
+              style={{
+                scrollbarWidth: "none",
+                WebkitOverflowScrolling: "touch",
               }}
             >
-              {[0, 1].map((copyIndex) => (
+              {/* THREE IDENTICAL GROUPS FOR A SEAMLESS INFINITE LOOP */}
+              {[0, 1, 2].map((copyIndex) => (
                 <div
                   key={copyIndex}
-                  aria-hidden={copyIndex === 1}
-                  className="flex shrink-0 gap-5 pr-5 sm:gap-6 sm:pr-6"
+                  aria-hidden={copyIndex !== 0}
+                  className="flex shrink-0 gap-5 sm:gap-6"
                 >
                   {categories.map((category, index) => {
                     const categoryProducts = products.filter(
@@ -537,8 +699,9 @@ export default function StorefrontCatalogue({
                       <Link
                         key={`${copyIndex}-${category.id}`}
                         href={`/categories/${category.slug}`}
-                        tabIndex={copyIndex === 1 ? -1 : undefined}
-                        className="group/card relative isolate block aspect-video w-[88vw] max-w-[640px] shrink-0 overflow-hidden rounded-[22px] border border-[#d2bea5]/20 bg-[#350817] outline-none transition-all duration-500 hover:border-[#d2bea5]/60 hover:shadow-[0_22px_55px_rgba(20,0,8,0.3)] focus-visible:ring-2 focus-visible:ring-[#d2bea5] focus-visible:ring-offset-4"
+                        tabIndex={copyIndex !== 0 ? -1 : undefined}
+                        data-collection-card
+                        className="group/card relative isolate block aspect-video w-[88vw] max-w-[640px] shrink-0 overflow-hidden rounded-[22px] border border-[#d2bea5]/20 bg-[#350817] outline-none transition-all duration-500 hover:border-[#d2bea5]/60  focus-visible:ring-2 focus-visible:ring-[#d2bea5] focus-visible:ring-offset-4"
                       >
                         {/* HOMEPAGE CATEGORY IMAGE */}
                         {coverImage ? (
@@ -559,17 +722,10 @@ export default function StorefrontCatalogue({
 
                         <div className="absolute inset-0 z-10 bg-gradient-to-r from-[#250711]/25 to-transparent" />
 
-                        {/* TOP DETAILS */}
-                        <div className="relative z-20 flex items-center justify-between p-5 sm:p-7">
+                        {/* COLLECTION NUMBER */}
+                        <div className="relative z-20 p-5 sm:p-7">
                           <span className="font-mono text-[9px] tracking-[0.18em] text-[#f1e8d8]/85">
                             COLLECTION / {String(index + 1).padStart(2, "0")}
-                          </span>
-
-                          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#f1e8d8]/55 bg-[#250711]/25 text-[#f8f4ed] backdrop-blur-sm transition-all duration-300 group-hover/card:border-[#f1e8d8] group-hover/card:bg-[#f1e8d8] group-hover/card:text-[#470d20] sm:h-11 sm:w-11">
-                            <ArrowUpRight
-                              size={18}
-                              className="transition-transform duration-300 group-hover/card:-translate-y-0.5 group-hover/card:translate-x-0.5"
-                            />
                           </span>
                         </div>
 
@@ -606,7 +762,7 @@ export default function StorefrontCatalogue({
                   })}
                 </div>
               ))}
-            </motion.div>
+            </div>
           </div>
         </section>
       )}
