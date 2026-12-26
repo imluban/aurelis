@@ -1,8 +1,7 @@
-import Image from "next/image";
 import { Suspense } from "react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Sparkles, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
 import { connection } from "next/server";
 import HomeHero from "@/components/home-hero";
 import CustomerReviews from "@/components/customer-reviews";
@@ -15,7 +14,7 @@ import {
   getStorefrontCatalogue,
   type StorefrontCategory,
 } from "@/lib/catalogue";
-import { formatPrice, type Product } from "@/lib/products";
+import type { Product } from "@/lib/products";
 
 const buttonPrimary =
   "group inline-flex min-h-[50px] items-center justify-center gap-4 rounded-full bg-[#470d20] px-7 py-3.5 font-mono text-[9px] font-medium tracking-[0.13em] !text-[#f8f4ed] uppercase shadow-sm transition-all duration-300 hover:bg-[#64152f] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#470d20]";
@@ -75,122 +74,6 @@ function SectionHeading({
         </p>
       )}
     </div>
-  );
-}
-
-function ProductCard({
-  product,
-  index,
-  featured = false,
-}: {
-  product: Product;
-  index: number;
-  featured?: boolean;
-}) {
-  const discountPercent = product.discountPercent ?? 0;
-  const averageRating = product.averageRating ?? 0;
-  const reviewCount = product.reviewCount ?? 0;
-
-  return (
-    <article
-      className={`group min-w-0 ${
-        featured ? "lg:col-span-2 lg:row-span-2" : ""
-      }`}
-    >
-      <Link href={`/products/${product.slug}`} className="block">
-        <div className="relative aspect-square overflow-hidden rounded-xl bg-[#e8dece]">
-          {product.image ? (
-            <Image
-              src={product.image}
-              alt={product.name}
-              fill
-              unoptimized
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              loading={index < 2 ? "eager" : "lazy"}
-              className="object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center">
-              <span className="font-serif text-3xl italic text-[#8b705e]">
-                AURELIS
-              </span>
-            </div>
-          )}
-
-          {(discountPercent > 0 || product.badge) && (
-            <span className="absolute top-3 left-3 rounded-full bg-[#f8f4ed] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#470d20]">
-              {discountPercent > 0 ? `${discountPercent}% OFF` : product.badge}
-            </span>
-          )}
-
-          {product.availability === "Sold out" && (
-            <span className="absolute right-3 bottom-3 rounded-full bg-[#350817] px-3 py-2 font-mono text-[8px] tracking-[0.12em] text-[#f8f4ed]">
-              SOLD OUT
-            </span>
-          )}
-
-          <span className="absolute right-3 bottom-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#f8f4ed] text-[#470d20] opacity-0 transition-all duration-300 group-hover:opacity-100">
-            <ArrowUpRight size={17} />
-          </span>
-        </div>
-
-        <div className="mt-4">
-          <div
-            className="flex items-center gap-2"
-            aria-label={`${averageRating.toFixed(1)} out of 5 stars, ${reviewCount} reviews`}
-          >
-            <div className="flex items-center gap-[2px] text-[#b9a58a]">
-              {Array.from({ length: 5 }).map((_, starIndex) => (
-                <Star
-                  key={starIndex}
-                  size={10}
-                  strokeWidth={1.5}
-                  fill={
-                    starIndex < Math.round(averageRating)
-                      ? "currentColor"
-                      : "none"
-                  }
-                />
-              ))}
-            </div>
-
-            <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
-              ({reviewCount} {reviewCount === 1 ? "REVIEW" : "REVIEWS"})
-            </span>
-          </div>
-
-          <h3 className="mt-2 font-serif text-lg leading-tight text-[#470d20] transition-colors group-hover:text-[#713b4a] sm:text-xl">
-            {product.name}
-          </h3>
-
-          {product.shortDescription && (
-            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#79534f]">
-              {product.shortDescription}
-            </p>
-          )}
-
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-[#470d20]">
-              {formatPrice(product.price)}
-            </span>
-
-            {product.oldPrice !== null && product.oldPrice !== undefined && (
-              <span className="text-xs text-[#8b8178] line-through">
-                {formatPrice(product.oldPrice)}
-              </span>
-            )}
-
-            {discountPercent > 0 &&
-              product.oldPrice != null &&
-              product.oldPrice > product.price && (
-                <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
-                  SAVE {formatPrice(product.oldPrice - product.price)}
-                </span>
-              )}
-          </div>
-        </div>
-      </Link>
-    </article>
   );
 }
 
@@ -469,7 +352,7 @@ async function HomeContent() {
             ) : featuredProducts.length === 4 ? (
               <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4 lg:grid-rows-2 lg:gap-x-7 lg:gap-y-8">
                 {featuredProducts.map((product, index) => (
-                  <ProductCard
+                  <HomeProductCard
                     key={product.id}
                     product={product}
                     index={index}
@@ -501,7 +384,7 @@ async function HomeContent() {
             ) : featuredProducts.length > 0 ? (
               <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4">
                 {featuredProducts.map((product, index) => (
-                  <ProductCard
+                  <HomeProductCard
                     key={product.id}
                     product={product}
                     index={index}
@@ -604,7 +487,7 @@ async function HomeContent() {
             ) : newArrivals.length > 0 ? (
               <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4">
                 {newArrivals.map((product, index) => (
-                  <ProductCard
+                  <HomeProductCard
                     key={product.id}
                     product={product}
                     index={index}
