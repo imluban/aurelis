@@ -449,19 +449,20 @@ export default function ShopExperience({
               )}
             </form>
 
-            <div className="flex flex-wrap items-center justify-between gap-5 sm:justify-end">
+            {/* CATEGORY AND SORT — MATCHES COLLECTION PAGE */}
+            <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:justify-end sm:gap-6">
               {/* CATEGORY DROPDOWN */}
-              <label className="flex items-center gap-3">
+              <label className="flex min-w-0 items-center gap-3">
                 <span className="shrink-0 font-mono text-[9px] tracking-[0.12em] text-[#80645b]">
                   CATEGORY
                 </span>
 
-                <div className="relative">
+                <div className="relative min-w-0">
                   <select
                     value={activeCategory}
                     onChange={(event) => setActiveCategory(event.target.value)}
                     aria-label="Filter by category"
-                    className="min-w-[155px] cursor-pointer appearance-none rounded-md border border-[#470d20]/20 bg-[#f1e8d8] py-3 pr-9 pl-3 text-xs text-[#470d20] shadow-sm outline-none transition-colors hover:border-[#470d20]/50 focus:border-[#470d20] focus:ring-1 focus:ring-[#470d20]/15"
+                    className="w-full min-w-0 max-w-full cursor-pointer appearance-none rounded-md border border-[#470d20]/20 bg-[#f1e8d8] py-3 pr-8 pl-2 text-[11px] text-[#470d20] shadow-sm outline-none transition-colors hover:border-[#470d20]/50 focus:border-[#470d20] focus:ring-1 focus:ring-[#470d20]/15 sm:w-auto sm:min-w-0 sm:max-w-[190px] sm:py-3 sm:pr-9 sm:pl-3 sm:text-xs"
                   >
                     {categoryOptions.map((category) => {
                       const count =
@@ -486,7 +487,7 @@ export default function ShopExperience({
               </label>
 
               {/* SORT DROPDOWN */}
-              <label className="flex items-center gap-3">
+              <label className="flex min-w-0 items-center gap-3">
                 <ArrowDownUp
                   size={14}
                   className="hidden text-[#80645b] sm:block"
@@ -503,7 +504,7 @@ export default function ShopExperience({
                       setSort(event.target.value as SortOption)
                     }
                     aria-label="Sort products"
-                    className="min-w-[145px] cursor-pointer appearance-none rounded-md border border-[#470d20]/20 bg-[#f1e8d8] py-3 pr-9 pl-3 text-xs text-[#470d20] shadow-sm outline-none transition-colors hover:border-[#470d20]/50 focus:border-[#470d20] focus:ring-1 focus:ring-[#470d20]/15"
+                    className="w-full min-w-0 cursor-pointer appearance-none rounded-md border border-[#470d20]/20 bg-[#f1e8d8] py-3 pr-8 pl-2 text-[11px] text-[#470d20] shadow-sm outline-none transition-colors hover:border-[#470d20]/50 focus:border-[#470d20] focus:ring-1 focus:ring-[#470d20]/15 sm:w-auto sm:min-w-[145px] sm:py-3 sm:pr-9 sm:pl-3 sm:text-xs"
                   >
                     <option value="featured">Featured</option>
                     <option value="newest">Newest</option>

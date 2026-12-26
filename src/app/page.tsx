@@ -8,6 +8,8 @@ import HomeHero from "@/components/home-hero";
 import CustomerReviews from "@/components/customer-reviews";
 import NewsletterSignup from "@/components/newsletter-signup";
 import HomeLoadingScreen from "@/components/home-loading-screen";
+import HomeCategorySlider from "@/components/home-category-slider";
+import HomeProductCard from "@/components/home-product-card";
 
 import {
   getStorefrontCatalogue,
@@ -391,7 +393,11 @@ async function HomeContent() {
             light
           />
 
-          <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:grid-rows-[minmax(300px,1fr)_minmax(300px,1fr)]">
+          {/* MOBILE: AUTOMATIC INFINITE CATEGORY SLIDER */}
+          <HomeCategorySlider categories={categories} products={products} />
+
+          {/* DESKTOP: ORIGINAL CATEGORY GRID */}
+          <div className="mt-12 hidden grid-cols-1 gap-4 sm:grid-cols-2 lg:grid lg:grid-cols-3 lg:grid-rows-[minmax(300px,1fr)_minmax(300px,1fr)]">
             {categories.map((category, index) => (
               <CategoryCard
                 key={category.id}

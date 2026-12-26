@@ -524,7 +524,7 @@ export default function StorefrontCatalogue({
 
       {/* COLLECTION DIRECTORY */}
       {isCollections && (
-        <section className="overflow-hidden py-16 sm:py-20">
+        <section className="overflow-hidden pt-8 pb-1 sm:pt-10 sm:pb-2">
           <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-16">
             <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
               <div>
@@ -800,7 +800,7 @@ export default function StorefrontCatalogue({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:gap-6">
               {/* CATEGORY DROPDOWN */}
               <label className="flex min-w-0 items-center gap-3">
                 <span className="shrink-0 font-mono text-[9px] tracking-[0.12em] text-[#80645b]">
@@ -814,7 +814,7 @@ export default function StorefrontCatalogue({
                       handleCategoryChange(event.target.value)
                     }
                     aria-label="Browse category"
-                    className="min-w-0 max-w-[190px] cursor-pointer appearance-none rounded-md border border-[#470d20]/20 bg-[#f1e8d8] py-3 pr-9 pl-3 text-xs text-[#470d20] shadow-sm outline-none transition-colors hover:border-[#470d20]/50 focus:border-[#470d20] focus:ring-1 focus:ring-[#470d20]/15"
+                    className="w-full min-w-0 max-w-full cursor-pointer appearance-none rounded-md border border-[#470d20]/20 bg-[#f1e8d8] py-3 pr-8 pl-2 text-[11px] text-[#470d20] shadow-sm outline-none transition-colors hover:border-[#470d20]/50 focus:border-[#470d20] focus:ring-1 focus:ring-[#470d20]/15 sm:w-auto sm:min-w-0 sm:max-w-[190px] sm:py-3 sm:pr-9 sm:pl-3 sm:text-xs"
                   >
                     <option value="all">All categories</option>
 
@@ -849,7 +849,7 @@ export default function StorefrontCatalogue({
                       setSort(event.target.value as SortOption)
                     }
                     aria-label="Sort products"
-                    className="min-w-[145px] cursor-pointer appearance-none rounded-md border border-[#470d20]/20 bg-[#f1e8d8] py-3 pr-9 pl-3 text-xs text-[#470d20] shadow-sm outline-none transition-colors hover:border-[#470d20]/50 focus:border-[#470d20] focus:ring-1 focus:ring-[#470d20]/15"
+                    className="w-full min-w-0 cursor-pointer appearance-none rounded-md border border-[#470d20]/20 bg-[#f1e8d8] py-3 pr-8 pl-2 text-[11px] text-[#470d20] shadow-sm outline-none transition-colors hover:border-[#470d20]/50 focus:border-[#470d20] focus:ring-1 focus:ring-[#470d20]/15 sm:w-auto sm:min-w-[145px] sm:py-3 sm:pr-9 sm:pl-3 sm:text-xs"
                   >
                     <option value="featured">Featured</option>
                     <option value="newest">Newest</option>
