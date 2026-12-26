@@ -16,6 +16,7 @@ import {
   ChevronDown,
   Search,
   ShoppingBag,
+  Star,
   X,
 } from "lucide-react";
 
@@ -89,6 +90,9 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
   const isDiscounted = savings > 0 && discountPercent > 0;
 
   const badge = isDiscounted ? `${discountPercent}% OFF` : product.badge;
+
+  const reviewCount = product.reviewCount ?? 0;
+  const averageRating = product.averageRating ?? 0;
 
   function handleAddToBag() {
     if (!isAvailable) return;
@@ -173,8 +177,34 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
         </div>
       </Link>
 
+      {/* PRODUCT REVIEWS */}
+      <div
+        className="mt-4 flex items-center gap-2"
+        aria-label={`${(product.averageRating ?? 0).toFixed(1)} out of 5 stars, ${product.reviewCount ?? 0} reviews`}
+      >
+        <div className="flex items-center gap-[2px] text-[#b9a58a]">
+          {Array.from({ length: 5 }).map((_, starIndex) => (
+            <Star
+              key={starIndex}
+              size={10}
+              strokeWidth={1.5}
+              fill={
+                starIndex < Math.round(product.averageRating ?? 0)
+                  ? "currentColor"
+                  : "none"
+              }
+            />
+          ))}
+        </div>
+
+        <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
+          ({product.reviewCount ?? 0}{" "}
+          {(product.reviewCount ?? 0) === 1 ? "REVIEW" : "REVIEWS"})
+        </span>
+      </div>
+
       {/* PRODUCT INFORMATION */}
-      <div className="pt-4">
+      <div className="pt-2">
         <Link href={`/products/${product.slug}`}>
           <h3 className="mt-1 font-serif text-lg leading-tight text-[#470d20] transition-colors duration-300 group-hover:text-[#64152f] sm:text-xl">
             {product.name}
@@ -441,8 +471,8 @@ export default function StorefrontCatalogue({
 
       {/* COLLECTION DIRECTORY */}
       {isCollections && (
-        <section className="px-5 py-16 sm:px-8 lg:px-16 lg:py-20">
-          <div className="mx-auto max-w-[1440px]">
+        <section className="overflow-hidden py-16 sm:py-20">
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-16">
             <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
               <div>
                 <p className="font-mono text-[9px] tracking-[0.2em] text-[#6b514b]">
@@ -459,49 +489,124 @@ export default function StorefrontCatalogue({
                 collection.
               </p>
             </div>
+          </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {categories.map((category, index) => {
-                const count = products.filter(
-                  (product) => product.category === category.name,
-                ).length;
+          {/* INFINITE CATEGORY SLIDER */}
+          <div className="group relative overflow-hidden">
+            <motion.div
+              className="flex w-max"
+              animate={{ x: "-50%" }}
+              transition={{
+                duration: Math.max(25, categories.length * 7),
+                ease: "linear",
+                repeat: Infinity,
+                repeatType: "loop",
+              }}
+            >
+              {[0, 1].map((copyIndex) => (
+                <div
+                  key={copyIndex}
+                  aria-hidden={copyIndex === 1}
+                  className="flex shrink-0 gap-5 pr-5 sm:gap-6 sm:pr-6"
+                >
+                  {categories.map((category, index) => {
+                    const categoryProducts = products.filter(
+                      (product) => product.category === category.name,
+                    );
 
-                return (
-                  <Link
-                    key={category.id}
-                    href={`/categories/${category.slug}`}
-                    className="group flex min-h-[210px] flex-col justify-between rounded-2xl border border-[#470d20]/15 bg-[#f1e8d8] p-6 text-[#470d20] transition-all duration-300 hover:border-[#470d20] hover:bg-[#470d20] hover:text-[#f1e8d8] focus-visible:border-[#470d20] focus-visible:bg-[#470d20] focus-visible:text-[#f1e8d8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#64152f] focus-visible:ring-offset-4 focus-visible:ring-offset-[#f8f4ed] sm:p-8"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[9px] tracking-[0.15em] text-[#6b514b] transition-colors duration-300 group-hover:text-[#e1cdb2] group-focus-visible:text-[#e1cdb2]">
-                        / {String(index + 1).padStart(2, "0")}
-                      </span>
+                    const categoryCovers: Record<string, string> = {
+                      "fashion-accessories":
+                        "/images/categories/fashion-accessories.jpg",
+                      "electronics-gadgets":
+                        "/images/categories/electronics-gadgets.jpg",
+                      "home-living": "/images/categories/home-living.jpg",
+                      "beauty-personal-care":
+                        "/images/categories/beauty-personal-care.jpg",
+                      "lifestyle-everyday-essentials":
+                        "/images/categories/lifestyle-everyday-essentials.jpg",
+                    };
 
-                      <ArrowUpRight
-                        size={18}
-                        className="text-[#6b514b] transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-[#e1cdb2] group-focus-visible:text-[#e1cdb2]"
-                      />
-                    </div>
+                    const coverImage = categoryCovers[category.slug];
 
-                    <div>
-                      <h3 className="max-w-[330px] font-serif text-3xl leading-tight text-[#470d20] transition-colors duration-300 group-hover:!text-[#f1e8d8] group-focus-visible:!text-[#f1e8d8]">
-                        {category.name}
-                      </h3>
+                    const imagePosition =
+                      category.slug === "fashion-accessories"
+                        ? "center 50%"
+                        : "center";
 
-                      <div className="mt-4 flex items-center justify-between gap-3">
-                        <p className="text-xs leading-5 text-[#594943] transition-colors duration-300 group-hover:text-[#f1e8d8] group-focus-visible:text-[#f1e8d8]">
-                          {category.description || "Discover the collection."}
-                        </p>
+                    return (
+                      <Link
+                        key={`${copyIndex}-${category.id}`}
+                        href={`/categories/${category.slug}`}
+                        tabIndex={copyIndex === 1 ? -1 : undefined}
+                        className="group/card relative isolate block aspect-video w-[88vw] max-w-[640px] shrink-0 overflow-hidden rounded-[22px] border border-[#d2bea5]/20 bg-[#350817] outline-none transition-all duration-500 hover:border-[#d2bea5]/60 hover:shadow-[0_22px_55px_rgba(20,0,8,0.3)] focus-visible:ring-2 focus-visible:ring-[#d2bea5] focus-visible:ring-offset-4"
+                      >
+                        {/* HOMEPAGE CATEGORY IMAGE */}
+                        {coverImage ? (
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 z-0 bg-cover bg-no-repeat transition-transform duration-1000 ease-out group-hover/card:scale-110"
+                            style={{
+                              backgroundImage: `url("${coverImage}")`,
+                              backgroundPosition: imagePosition,
+                            }}
+                          />
+                        ) : (
+                          <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#64152f] via-[#350817] to-[#20040d]" />
+                        )}
 
-                        <span className="shrink-0 font-mono text-[8px] tracking-[0.1em] text-[#6b514b] transition-colors duration-300 group-hover:text-[#e1cdb2] group-focus-visible:text-[#e1cdb2]">
-                          {count} ITEMS
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+                        {/* IMAGE OVERLAYS */}
+                        <div className="absolute inset-0 z-10 bg-gradient-to-b from-[#20040d]/35 via-[#250711]/25 to-[#1c050d]/95" />
+
+                        <div className="absolute inset-0 z-10 bg-gradient-to-r from-[#250711]/25 to-transparent" />
+
+                        {/* TOP DETAILS */}
+                        <div className="relative z-20 flex items-center justify-between p-5 sm:p-7">
+                          <span className="font-mono text-[9px] tracking-[0.18em] text-[#f1e8d8]/85">
+                            COLLECTION / {String(index + 1).padStart(2, "0")}
+                          </span>
+
+                          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#f1e8d8]/55 bg-[#250711]/25 text-[#f8f4ed] backdrop-blur-sm transition-all duration-300 group-hover/card:border-[#f1e8d8] group-hover/card:bg-[#f1e8d8] group-hover/card:text-[#470d20] sm:h-11 sm:w-11">
+                            <ArrowUpRight
+                              size={18}
+                              className="transition-transform duration-300 group-hover/card:-translate-y-0.5 group-hover/card:translate-x-0.5"
+                            />
+                          </span>
+                        </div>
+
+                        {/* CATEGORY INFORMATION */}
+                        <div className="absolute right-5 bottom-5 left-5 z-20 sm:right-8 sm:bottom-7 sm:left-8">
+                          <div className="mb-3 flex items-center gap-3">
+                            <span className="h-px w-8 bg-[#d2bea5]" />
+
+                            <p className="font-mono text-[8px] tracking-[0.17em] text-[#f1e8d8]/90 uppercase">
+                              {categoryProducts.length}{" "}
+                              {categoryProducts.length === 1
+                                ? "PRODUCT"
+                                : "PRODUCTS"}
+                            </p>
+                          </div>
+
+                          <h3 className="max-w-[500px] font-serif text-2xl leading-[1.04] tracking-[-0.025em] text-[#f8f4ed] transition-transform duration-500 group-hover/card:translate-x-1 sm:text-4xl lg:text-5xl">
+                            {category.name}
+                          </h3>
+
+                          {category.description && (
+                            <p className="mt-2 max-w-[420px] text-[11px] leading-5 text-[#f1e8d8]/90 sm:mt-3 sm:text-[13px] sm:leading-6">
+                              {category.description}
+                            </p>
+                          )}
+
+                          <div className="mt-3 flex items-center gap-3 font-mono text-[8px] tracking-[0.14em] text-[#e2cdb4] uppercase sm:mt-5 sm:text-[9px]">
+                            Explore category
+                            <ArrowRight size={13} />
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ))}
+            </motion.div>
           </div>
         </section>
       )}

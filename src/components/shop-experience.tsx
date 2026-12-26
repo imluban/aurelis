@@ -13,6 +13,7 @@ import {
   ChevronDown,
   Search,
   ShoppingBag,
+  Star,
   X,
 } from "lucide-react";
 
@@ -85,6 +86,9 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
   const isDiscounted = savings > 0 && discountPercent > 0;
 
   const badge = isDiscounted ? `${discountPercent}% OFF` : product.badge;
+
+  const reviewCount = product.reviewCount ?? 0;
+  const averageRating = product.averageRating ?? 0;
 
   function handleAddToBag() {
     if (!isAvailable) return;
@@ -169,8 +173,34 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
         </div>
       </Link>
 
+      {/* PRODUCT REVIEWS */}
+      <div
+        className="mt-4 flex items-center gap-2"
+        aria-label={`${(product.averageRating ?? 0).toFixed(1)} out of 5 stars, ${product.reviewCount ?? 0} reviews`}
+      >
+        <div className="flex items-center gap-[2px] text-[#b9a58a]">
+          {Array.from({ length: 5 }).map((_, starIndex) => (
+            <Star
+              key={starIndex}
+              size={10}
+              strokeWidth={1.5}
+              fill={
+                starIndex < Math.round(product.averageRating ?? 0)
+                  ? "currentColor"
+                  : "none"
+              }
+            />
+          ))}
+        </div>
+
+        <span className="font-mono text-[8px] tracking-[0.08em] text-[#79534f]">
+          ({product.reviewCount ?? 0}{" "}
+          {(product.reviewCount ?? 0) === 1 ? "REVIEW" : "REVIEWS"})
+        </span>
+      </div>
+
       {/* PRODUCT INFORMATION */}
-      <div className="pt-4">
+      <div className="pt-2">
         <Link href={`/products/${product.slug}`}>
           <h3 className="mt-1 font-serif text-lg leading-tight text-[#470d20] transition-colors duration-300 group-hover:text-[#64152f] sm:text-xl">
             {product.name}
