@@ -9,6 +9,7 @@ import NewsletterSignup from "@/components/newsletter-signup";
 import HomeLoadingScreen from "@/components/home-loading-screen";
 import HomeCategorySlider from "@/components/home-category-slider";
 import HomeProductCard from "@/components/home-product-card";
+import HomeProductSlider from "@/components/home-product-slider";
 
 import {
   getStorefrontCatalogue,
@@ -360,7 +361,7 @@ async function HomeContent() {
                   />
                 ))}
 
-                <div className="flex min-h-[140px] flex-col items-start justify-center border-t border-[#470d20]/15 px-1 py-6 lg:col-start-4 lg:row-start-2 lg:min-h-0 lg:border-t-0 lg:pl-2">
+                <div className="col-span-2 flex min-h-[140px] w-full flex-col items-center justify-center border-t border-[#470d20]/15 px-1 py-6 text-center lg:col-span-1 lg:col-start-4 lg:row-start-2 lg:min-h-0 lg:items-start lg:border-t-0 lg:pl-2 lg:text-left">
                   <p className="font-mono text-[8px] tracking-[0.18em] text-[#79534f]">
                     BEYOND THE EDIT
                   </p>
@@ -368,17 +369,6 @@ async function HomeContent() {
                   <p className="mt-3 max-w-[210px] font-serif text-xl leading-tight text-[#470d20] sm:text-2xl">
                     There&apos;s more to discover.
                   </p>
-
-                  <Link
-                    href="/shop"
-                    className="group mt-5 inline-flex items-center gap-3 border-b border-[#470d20]/40 pb-2 font-mono text-[9px] tracking-[0.12em] text-[#470d20] transition-colors hover:border-[#64152f] hover:text-[#64152f]"
-                  >
-                    EXPLORE THE SHOP
-                    <ArrowUpRight
-                      size={14}
-                      className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                    />
-                  </Link>
                 </div>
               </div>
             ) : featuredProducts.length > 0 ? (
@@ -396,7 +386,7 @@ async function HomeContent() {
             )}
           </div>
 
-          <div className="mt-12 flex justify-center">
+          <div className="mt-1 flex justify-center sm:mt-12">
             <Link href="/shop" className={buttonPrimary}>
               Discover the entire shop
               <ArrowRight
@@ -481,23 +471,17 @@ async function HomeContent() {
             description="The latest additions to our growing collection. There's always something new to discover."
           />
 
-          <div className="mt-12">
-            {error ? (
+          {error ? (
+            <div className="mt-12">
               <EmptyProducts message="New arrivals will return shortly." />
-            ) : newArrivals.length > 0 ? (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4">
-                {newArrivals.map((product, index) => (
-                  <HomeProductCard
-                    key={product.id}
-                    product={product}
-                    index={index}
-                  />
-                ))}
-              </div>
-            ) : (
+            </div>
+          ) : newArrivals.length > 0 ? (
+            <HomeProductSlider products={newArrivals} />
+          ) : (
+            <div className="mt-12">
               <EmptyProducts message="Our first arrivals are on their way." />
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="mt-12 flex justify-center">
             <Link href="/shop" className={buttonPrimary}>
