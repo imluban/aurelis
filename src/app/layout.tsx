@@ -28,12 +28,17 @@ const monoFont = DM_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "AURELIS — Beyond Ordinary, Within Reach.",
+    default: "AURELIS | Beyond Ordinary, Within Reach.",
     template: "%s | AURELIS",
   },
   description:
-    "Discover a considered collection of fashion, technology, home, beauty and everyday essentials. AURELIS — Beyond Ordinary, Within Reach.",
+    "Discover a considered collection of fashion, technology, home, beauty and everyday essentials. AURELIS | Beyond Ordinary, Within Reach.",
   applicationName: "AURELIS",
+  icons: {
+    icon: "/aurelis-favicon.jpg",
+    shortcut: "/aurelis-favicon.jpg",
+    apple: "/aurelis-favicon.jpg",
+  },
   keywords: [
     "AURELIS",
     "online shopping Bangladesh",
@@ -44,7 +49,7 @@ export const metadata: Metadata = {
     "lifestyle",
   ],
   openGraph: {
-    title: "AURELIS — Beyond Ordinary, Within Reach.",
+    title: "AURELIS | Beyond Ordinary, Within Reach.",
     description: "Discover a world of considered essentials.",
     siteName: "AURELIS",
     type: "website",
