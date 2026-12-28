@@ -170,7 +170,7 @@ export default function CustomerReviews() {
 
             <Link
               href="/review"
-              className="mt-8 inline-flex min-h-[46px] items-center justify-center rounded-full border border-[#d2bea5]/50 px-7 py-3 font-mono text-[9px] tracking-[0.13em] text-[#f8f4ed] transition-colors hover:border-[#e2cdb4] hover:bg-[#f1e8d8] hover:text-[#470d20]"
+              className="mt-8 inline-flex min-h-[46px] items-center justify-center rounded-full border border-[#e2cdb4] bg-[#470d20] px-7 py-3 font-mono text-[9px] font-medium tracking-[0.13em] text-[#f8f4ed] transition-all duration-300 hover:border-[#f1e8d8] hover:bg-[#64152f] hover:text-[#f8f4ed] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e2cdb4]"
             >
               WRITE A REVIEW
             </Link>

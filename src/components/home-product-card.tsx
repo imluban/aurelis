@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRef, useState } from "react";
@@ -51,9 +50,7 @@ export default function HomeProductCard({
 
   const isDiscounted = savings > 0 && discountPercent > 0;
 
-  const badge = isDiscounted
-    ? `${discountPercent}% OFF`
-    : product.badge;
+  const badge = isDiscounted ? `${discountPercent}% OFF` : product.badge;
 
   function handleAddToBag() {
     if (!isAvailable) return;
@@ -164,9 +161,7 @@ export default function HomeProductCard({
               size={10}
               strokeWidth={1.5}
               fill={
-                starIndex < Math.round(averageRating)
-                  ? "currentColor"
-                  : "none"
+                starIndex < Math.round(averageRating) ? "currentColor" : "none"
               }
             />
           ))}
@@ -180,7 +175,7 @@ export default function HomeProductCard({
       {/* PRODUCT INFORMATION */}
       <div className="mt-2">
         <Link href={`/products/${product.slug}`}>
-          <h3 className="font-serif text-lg leading-tight text-[#470d20] transition-colors group-hover:text-[#713b4a] sm:text-xl">
+          <h3 className="font-serif text-sm leading-tight text-[#470d20] transition-colors group-hover:text-[#713b4a] sm:text-lg">
             {product.name}
           </h3>
         </Link>

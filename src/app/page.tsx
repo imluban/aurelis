@@ -56,6 +56,7 @@ function SectionHeading({
     <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
       <div>
         <SectionLabel light={light}>{eyebrow}</SectionLabel>
+
         <h2
           className={`mt-4 font-serif text-4xl leading-[1.05] tracking-[-0.04em] sm:text-5xl lg:text-6xl ${
             light ? "text-[#f8f4ed]" : "text-[#470d20]"
@@ -88,7 +89,9 @@ function EmptyProducts({
       <p className="font-mono text-[9px] tracking-[0.2em] text-[#79534f]">
         THE AURELIS EDIT
       </p>
+
       <h3 className="mt-4 font-serif text-3xl text-[#470d20]">{message}</h3>
+
       <p className="mt-3 text-sm text-[#62534d]">
         Check back soon for new additions.
       </p>
@@ -162,6 +165,7 @@ function CategoryCard({
       <div className="relative z-20 mt-16">
         <div className="mb-4 flex items-center gap-3">
           <span className="h-px w-8 bg-[#d2bea5]" />
+
           <p className="font-mono text-[9px] tracking-[0.17em] text-[#f1e8d8]/90 uppercase">
             {categoryProducts.length}{" "}
             {categoryProducts.length === 1 ? "PRODUCT" : "PRODUCTS"}
@@ -199,15 +203,16 @@ async function HomeContent() {
     .sort((a, b) => b.date - a.date)
     .slice(0, 4);
 
+  // All published products marked as new arrivals.
   const newArrivals = products
     .filter((product) => product.isNewArrival)
-    .sort((a, b) => b.date - a.date)
-    .slice(0, 4);
+    .sort((a, b) => b.date - a.date);
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#f8f4ed] text-[#470d20]">
       <HomeHero />
 
+      {/* BRAND INTRO */}
       <section
         id="brand-intro"
         className="relative isolate overflow-hidden px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28"
@@ -226,7 +231,7 @@ async function HomeContent() {
         />
 
         <div className="relative z-10 mx-auto grid max-w-[1440px] gap-9 md:grid-cols-[0.8fr_1.5fr] md:items-stretch">
-          <div className="pt-0 md:pt-45 md:border-r md:border-[#b9a58a]/60 md:pr-9">
+          <div className="pt-0 md:border-r md:border-[#b9a58a]/60 md:pr-9 md:pt-45">
             <SectionLabel>A DIFFERENT KIND OF DISCOVERY</SectionLabel>
 
             <div className="mt-5 flex items-center gap-3 text-[#8b705e]">
@@ -253,6 +258,7 @@ async function HomeContent() {
         </div>
       </section>
 
+      {/* CATEGORIES */}
       <section className="relative isolate overflow-hidden bg-[#350817] px-5 py-20 text-[#f1e8d8] sm:px-8 sm:py-24 lg:px-16 lg:py-28">
         <div
           className="pointer-events-none absolute inset-0 z-[-2] bg-cover bg-center"
@@ -297,6 +303,7 @@ async function HomeContent() {
               <p className="font-serif text-2xl text-[#f8f4ed]">
                 Our collections are taking shape.
               </p>
+
               <p className="mt-3 text-sm text-[#f1e8d8]">
                 New discoveries will be appearing here soon.
               </p>
@@ -321,6 +328,7 @@ async function HomeContent() {
         </div>
       </section>
 
+      {/* FEATURED PRODUCTS */}
       <section className="relative isolate overflow-hidden bg-[#f1e8d8] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28">
         <div
           aria-hidden="true"
@@ -398,6 +406,7 @@ async function HomeContent() {
         </div>
       </section>
 
+      {/* BRAND STATEMENT */}
       <section className="relative isolate overflow-hidden bg-[#350817] px-5 py-24 text-[#f8f4ed] sm:px-8 sm:py-32 lg:px-16 lg:py-36">
         <div
           aria-hidden="true"
@@ -446,6 +455,7 @@ async function HomeContent() {
         </div>
       </section>
 
+      {/* NEW ARRIVALS */}
       <section className="relative isolate overflow-hidden bg-[#f1e8d8] px-5 py-20 sm:px-8 sm:py-24 lg:px-16 lg:py-28">
         <div
           aria-hidden="true"
@@ -476,7 +486,9 @@ async function HomeContent() {
               <EmptyProducts message="New arrivals will return shortly." />
             </div>
           ) : newArrivals.length > 0 ? (
-            <HomeProductSlider products={newArrivals} />
+            <div className="[&_[data-home-product-card]_button]:hidden">
+              <HomeProductSlider products={newArrivals} />
+            </div>
           ) : (
             <div className="mt-12">
               <EmptyProducts message="Our first arrivals are on their way." />
@@ -506,6 +518,7 @@ export default function Home() {
   return (
     <>
       <HomeLoadingScreen />
+
       <Suspense>
         <HomeContent />
       </Suspense>

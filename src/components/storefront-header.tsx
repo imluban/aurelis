@@ -52,6 +52,13 @@ const categories = [
   },
 ];
 
+const announcements = [
+  "Fresh finds just landed. Take a look.",
+  "Nationwide Cash on Delivery",
+  "Enjoy 30% off selected items",
+  "A Complimentary Gift on 2+ Items",
+];
+
 function getItemDiscount(item: {
   price: number;
   originalPrice?: number | null;
@@ -184,39 +191,68 @@ export default function StorefrontHeader() {
       <div className="fixed inset-x-0 top-0 z-[60] h-[30px] overflow-hidden bg-[#350817] text-[#f1e8d8]">
         <Link
           href="/shop"
+          aria-label="Shop AURELIS"
           className="flex h-full w-full items-center overflow-hidden"
         >
-          <div className="announcement-marquee flex w-max shrink-0 items-center">
-            {Array.from({ length: 8 }).map((_, index) => (
-              <span
-                key={index}
-                className="flex shrink-0 items-center font-mono text-[8px] font-medium tracking-[0.13em] sm:text-[9px]"
+          <motion.div
+            className="flex w-max shrink-0"
+            initial={{ x: 0 }}
+            animate={{ x: "-50%" }}
+            transition={{
+              duration: 72,
+              ease: "linear",
+              repeat: Infinity,
+              repeatType: "loop",
+            }}
+          >
+            {[0, 1].map((copy) => (
+              <div
+                key={copy}
+                aria-hidden={copy === 1}
+                className="flex w-max shrink-0 items-center"
               >
-                <span className="px-5">ENJOY UP TO 30% OFF SELECTED FINDS</span>
-                <span aria-hidden="true" className="px-1">
-                  •
-                </span>
-              </span>
+                {Array.from({ length: 4 }).map((_, repetition) => (
+                  <div key={repetition} className="flex shrink-0 items-center">
+                    {announcements.map((announcement, index) => (
+                      <span
+                        key={`${repetition}-${index}`}
+                        className="flex shrink-0 items-center whitespace-nowrap font-mono text-[9px] font-medium tracking-[0.13em] uppercase sm:text-[10px]"
+                      >
+                        <span className="px-5">{announcement}</span>
+                        <span aria-hidden="true" className="px-1">
+                          •
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
             ))}
-          </div>
+          </motion.div>
         </Link>
       </div>
 
       {/* FIXED PROMOTIONAL TAB */}
       {promoTabVisible && (
-        <div className="fixed left-0 top-[58%] z-[55] flex -translate-y-1/2 flex-col items-center rounded-r-md bg-[#d2bea5] px-2 py-3 text-[#350817] shadow-[0_5px_25px_rgba(35,5,15,0.18)] sm:px-2.5">
+        <div className="group fixed left-0 top-[58%] z-[55] flex -translate-y-1/2 flex-col items-center overflow-hidden rounded-r-md bg-[#d2bea5] px-2 py-3 text-[#350817] shadow-[0_5px_25px_rgba(35,5,15,0.18)] sm:px-2.5">
+          {/* HOVER SHINE */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -translate-x-[150%] skew-x-[-20deg] bg-gradient-to-r from-transparent via-[#fff8e9]/65 to-transparent opacity-0 transition-all duration-700 ease-out group-hover:translate-x-[150%] group-hover:opacity-100"
+          />
+
           <button
             type="button"
             aria-label="Close promotion"
             onClick={() => setPromoTabVisible(false)}
-            className="mb-3 flex h-5 w-5 items-center justify-center transition-opacity hover:opacity-60"
+            className="relative z-10 mb-3 flex h-5 w-5 items-center justify-center transition-opacity hover:opacity-60"
           >
             <X size={15} />
           </button>
 
           <Link
             href="/offers"
-            className="rotate-180 font-mono text-[9px] font-bold tracking-[0.14em] uppercase [writing-mode:vertical-rl]"
+            className="relative z-10 rotate-180 font-mono text-[9px] font-bold tracking-[0.14em] uppercase [writing-mode:vertical-rl]"
           >
             UP TO 30% OFF
           </Link>

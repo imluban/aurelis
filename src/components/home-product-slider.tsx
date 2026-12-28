@@ -11,7 +11,7 @@ export default function HomeProductSlider({
 }: {
   products: Product[];
 }) {
-  const [isPaused, setIsPaused] = useState(false);
+  const [, setIsPaused] = useState(false);
   const sliderRef = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(false);
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -213,4 +213,3 @@ export default function HomeProductSlider({
     </div>
   );
 }
-
