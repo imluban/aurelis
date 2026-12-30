@@ -32,6 +32,9 @@ export type Product = {
   attributes?: ProductAttribute[];
   tags?: string[];
 
+  // True when the product has at least one active variant.
+  hasVariants?: boolean;
+
   isFeatured?: boolean;
   isNewArrival?: boolean;
   isBestseller?: boolean;

@@ -307,6 +307,9 @@ function mapProduct(
       ? row.tags.filter((tag): tag is string => typeof tag === "string")
       : [],
 
+    // Expose active variant availability to storefront product cards.
+    hasVariants,
+
     isFeatured,
     isNewArrival,
     isBestseller,

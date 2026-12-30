@@ -76,6 +76,7 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
   const isSoldOut = product.availability === "SOLD OUT";
   const isBackorder = product.availability === "AVAILABLE ON BACKORDER";
   const isAvailable = !isSoldOut;
+  const hasVariants = product.hasVariants === true;
 
   const discountPercent = product.discountPercent ?? 0;
 
@@ -91,7 +92,7 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
   const badge = isDiscounted ? `${discountPercent}% OFF` : product.badge;
 
   function handleAddToBag() {
-    if (!isAvailable) return;
+    if (!isAvailable || hasVariants) return;
 
     const imageElement = imageContainerRef.current;
     const cartButton = document.querySelector<HTMLElement>(
@@ -232,36 +233,46 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
           )}
         </div>
 
-        {/* ADD TO BAG / PRE-ORDER */}
-        <button
-          type="button"
-          onClick={handleAddToBag}
-          disabled={!isAvailable}
-          className={`mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-3 py-3 font-mono text-[8px] tracking-[0.12em] uppercase transition-all duration-300 sm:text-[9px] ${
-            !isAvailable
-              ? "cursor-not-allowed border border-[#8b6d66]/25 bg-[#e8dece] text-[#8b6d66]"
-              : added
-                ? "border border-[#64152f] bg-[#64152f] text-[#f1e8d8]"
-                : "border border-[#470d20] bg-[#470d20] text-[#f1e8d8] hover:border-[#64152f] hover:bg-[#64152f]"
-          }`}
-        >
-          {!isAvailable ? (
-            <>
-              <ShoppingBag size={14} />
-              OUT OF STOCK
-            </>
-          ) : added ? (
-            <>
-              <Check size={14} className="text-[#e1cdb2]" />
-              {isBackorder ? "PRE-ORDER ADDED" : "ADDED TO BAG"}
-            </>
-          ) : (
-            <>
-              <ShoppingBag size={14} />
-              {isBackorder ? "PRE-ORDER" : "ADD TO BAG"}
-            </>
-          )}
-        </button>
+        {/* VARIANT OPTIONS / ADD TO BAG / PRE-ORDER */}
+        {hasVariants && isAvailable ? (
+          <Link
+            href={`/products/${product.slug}`}
+            className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#470d20] bg-[#470d20] px-3 py-3 font-mono text-[8px] tracking-[0.12em] text-[#f1e8d8] uppercase transition-all duration-300 hover:border-[#64152f] hover:bg-[#64152f] sm:text-[9px]"
+          >
+            <ShoppingBag size={14} />
+            VIEW OPTIONS
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={handleAddToBag}
+            disabled={!isAvailable}
+            className={`mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-3 py-3 font-mono text-[8px] tracking-[0.12em] uppercase transition-all duration-300 sm:text-[9px] ${
+              !isAvailable
+                ? "cursor-not-allowed border border-[#8b6d66]/25 bg-[#e8dece] text-[#8b6d66]"
+                : added
+                  ? "border border-[#64152f] bg-[#64152f] text-[#f1e8d8]"
+                  : "border border-[#470d20] bg-[#470d20] text-[#f1e8d8] hover:border-[#64152f] hover:bg-[#64152f]"
+            }`}
+          >
+            {!isAvailable ? (
+              <>
+                <ShoppingBag size={14} />
+                OUT OF STOCK
+              </>
+            ) : added ? (
+              <>
+                <Check size={14} className="text-[#e1cdb2]" />
+                {isBackorder ? "PRE-ORDER ADDED" : "ADDED TO BAG"}
+              </>
+            ) : (
+              <>
+                <ShoppingBag size={14} />
+                {isBackorder ? "PRE-ORDER" : "ADD TO BAG"}
+              </>
+            )}
+          </button>
+        )}
       </div>
 
       {/* FLY-TO-CART PRODUCT IMAGE */}
