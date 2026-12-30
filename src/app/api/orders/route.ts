@@ -23,6 +23,7 @@ type CheckoutBody = {
   deliveryMethod?: string;
   paymentMethod?: string;
   customerNote?: string;
+  code?: string;
   rewardCode?: string;
   items?: CheckoutItem[];
 };
@@ -34,6 +35,53 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function errorResponse(message: string, status = 400) {
   return NextResponse.json({ success: false, message }, { status });
+}
+
+function getCodeErrorMessage(databaseMessage: string) {
+  if (
+    databaseMessage.includes("REWARD_CODE_INVALID") ||
+    databaseMessage.includes("REWARD_CODE_ALREADY_USED")
+  ) {
+    return "This code is invalid, already redeemed, or does not belong to this email address. Please check your code and checkout email.";
+  }
+
+  if (databaseMessage.includes("STOREFRONT_CODE_INVALID")) {
+    return "This code is invalid. Please check it and try again.";
+  }
+
+  if (databaseMessage.includes("STOREFRONT_CODE_INACTIVE")) {
+    return "This code is currently unavailable.";
+  }
+
+  if (databaseMessage.includes("STOREFRONT_CODE_NOT_STARTED")) {
+    return "This code is not active yet.";
+  }
+
+  if (databaseMessage.includes("STOREFRONT_CODE_EXPIRED")) {
+    return "This code has expired.";
+  }
+
+  if (databaseMessage.includes("STOREFRONT_CODE_LIMIT_REACHED")) {
+    return "This code has reached its redemption limit.";
+  }
+
+  if (databaseMessage.includes("STOREFRONT_CODE_EMAIL_MISMATCH")) {
+    return "This code is not registered to the email address you entered.";
+  }
+
+  if (databaseMessage.includes("STOREFRONT_CODE_MINIMUM_NOT_MET")) {
+    return "Your order does not meet the minimum purchase requirement for this code.";
+  }
+
+  if (databaseMessage.includes("STOREFRONT_CODE_NO_DISCOUNT")) {
+    return "This code cannot be applied to your current order.";
+  }
+
+  if (databaseMessage.includes("GIFT_CARD_EMPTY")) {
+    return "This gift card has no remaining balance.";
+  }
+
+  return null;
 }
 
 export async function POST(request: Request) {
@@ -52,14 +100,25 @@ export async function POST(request: Request) {
     const deliveryAddress = body.deliveryAddress?.trim() ?? "";
     const customerNote = body.customerNote?.trim() ?? "";
 
-    if (body.rewardCode !== undefined && typeof body.rewardCode !== "string") {
-      return errorResponse("Please enter a valid reward code.");
+    if (body.code !== undefined && typeof body.code !== "string") {
+      return errorResponse("Please enter a valid code.");
     }
 
-    const rewardCode = body.rewardCode?.trim().toUpperCase() ?? "";
+    if (body.rewardCode !== undefined && typeof body.rewardCode !== "string") {
+      return errorResponse("Please enter a valid code.");
+    }
 
-    if (rewardCode.length > 64) {
-      return errorResponse("Your reward code is too long.");
+    const genericCode = body.code?.trim().toUpperCase() ?? "";
+    const legacyRewardCode = body.rewardCode?.trim().toUpperCase() ?? "";
+
+    if (genericCode && legacyRewardCode && genericCode !== legacyRewardCode) {
+      return errorResponse("Please apply only one code to your order.");
+    }
+
+    const code = genericCode || legacyRewardCode;
+
+    if (code.length > 64) {
+      return errorResponse("Your code is too long.");
     }
 
     const districtId = Number(body.districtId);
@@ -189,23 +248,17 @@ export async function POST(request: Request) {
         p_payment_method: paymentMethod,
         p_customer_note: customerNote || null,
         p_items: items,
-        p_reward_code: rewardCode || null,
+        p_reward_code: code || null,
       },
     );
 
     if (error) {
       console.error("Storefront order creation failed:", error);
 
-      const databaseMessage = error.message ?? "";
+      const codeErrorMessage = getCodeErrorMessage(error.message ?? "");
 
-      if (
-        databaseMessage.includes("REWARD_CODE_INVALID") ||
-        databaseMessage.includes("REWARD_CODE_ALREADY_USED")
-      ) {
-        return errorResponse(
-          "This reward code is invalid, already redeemed, or does not belong to this email address. Please check your code and checkout email.",
-          400,
-        );
+      if (codeErrorMessage) {
+        return errorResponse(codeErrorMessage, 400);
       }
 
       return errorResponse(
@@ -222,6 +275,9 @@ export async function POST(request: Request) {
       total_paisa?: number;
       discount_paisa?: number;
       reward_code?: string | null;
+      applied_code?: string | null;
+      applied_code_type?: "review_reward" | "promo" | "gift" | null;
+      gift_balance_remaining_paisa?: number | null;
       payment_status?: string;
     } | null;
 
@@ -242,6 +298,11 @@ export async function POST(request: Request) {
         deliveryFeePaisa: order.delivery_fee_paisa,
         discountPaisa: order.discount_paisa ?? 0,
         totalPaisa: order.total_paisa,
+        appliedCode: order.applied_code ?? order.reward_code ?? null,
+        appliedCodeType:
+          order.applied_code_type ??
+          (order.reward_code ? "review_reward" : null),
+        giftBalanceRemainingPaisa: order.gift_balance_remaining_paisa ?? null,
         rewardCode: order.reward_code ?? null,
         paymentStatus: order.payment_status,
       },

@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   ExternalLink,
   MessageSquare,
+  TicketPercent,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -34,6 +35,13 @@ const managementCards = [
     description: "Review customer feedback and manage approvals.",
     href: "/admin/reviews",
     icon: MessageSquare,
+  },
+  {
+    title: "Codes & rewards",
+    description:
+      "Create promotional codes, manage gift cards and review rewards.",
+    href: "/admin/codes",
+    icon: TicketPercent,
   },
   {
     title: "Categories",
@@ -130,11 +138,18 @@ export default function AdminDashboardPage() {
       }
 
       const [products, categories, orders] = await Promise.all([
-        supabase.from("products").select("id", { count: "exact", head: true }),
-        supabase
-          .from("categories")
-          .select("id", { count: "exact", head: true }),
-        supabase.from("orders").select("id", { count: "exact", head: true }),
+        supabase.from("products").select("id", {
+          count: "exact",
+          head: true,
+        }),
+        supabase.from("categories").select("id", {
+          count: "exact",
+          head: true,
+        }),
+        supabase.from("orders").select("id", {
+          count: "exact",
+          head: true,
+        }),
       ]);
 
       if (!active) return;
