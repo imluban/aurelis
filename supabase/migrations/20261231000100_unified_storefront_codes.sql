@@ -44,10 +44,11 @@ CREATE TABLE public.storefront_codes (
   CONSTRAINT storefront_codes_type_check
     CHECK (code_type IN ('promo', 'gift')),
 
-  CONSTRAINT storefront_codes_promo_config_check
+    CONSTRAINT storefront_codes_promo_config_check
     CHECK (
       (
         code_type = 'promo'
+        AND discount_type IS NOT NULL
         AND discount_type IN ('percent', 'fixed')
         AND discount_value IS NOT NULL
         AND discount_value > 0
