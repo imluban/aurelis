@@ -37,8 +37,15 @@ export default function HomeProductCard({
   const isSoldOut = product.availability?.toUpperCase() === "SOLD OUT";
   const isBackorder =
     product.availability?.toUpperCase() === "AVAILABLE ON BACKORDER";
-  const isAvailable = !isSoldOut;
+
   const hasVariants = product.hasVariants === true;
+
+  const selectedVariant = product.defaultVariant ?? null;
+
+  // Variant products can only be added when an active variant has stock.
+  const canAddToBag = hasVariants
+    ? selectedVariant !== null && selectedVariant.stockQuantity > 0
+    : !isSoldOut;
 
   const discountPercent = product.discountPercent ?? 0;
   const averageRating = product.averageRating ?? 0;
@@ -54,8 +61,7 @@ export default function HomeProductCard({
   const badge = isDiscounted ? `${discountPercent}% OFF` : product.badge;
 
   function handleAddToBag() {
-    // Variant products must be opened so the customer can select an option.
-    if (!isAvailable || hasVariants) return;
+    if (!canAddToBag) return;
 
     const imageElement = imageContainerRef.current;
     const cartButton = document.querySelector<HTMLElement>(
@@ -82,19 +88,39 @@ export default function HomeProductCard({
       });
     }
 
-    addItem(
-      {
-        id: product.id,
-        productId: product.id,
-        variantId: null,
-        variantName: null,
-        slug: product.slug,
-        name: product.name,
-        price: product.price,
-        image: product.image,
-      },
-      1,
-    );
+    if (selectedVariant) {
+      addItem(
+        {
+          id: `${product.id}:${selectedVariant.id}`,
+          productId: product.id,
+          variantId: selectedVariant.id,
+          variantName: selectedVariant.name,
+          slug: product.slug,
+          name: product.name,
+          price: selectedVariant.price ?? product.price,
+          originalPrice: selectedVariant.oldPrice,
+          discountPercent: selectedVariant.discountPercent,
+          image: selectedVariant.image || product.image,
+        },
+        1,
+      );
+    } else {
+      addItem(
+        {
+          id: product.id,
+          productId: product.id,
+          variantId: null,
+          variantName: null,
+          slug: product.slug,
+          name: product.name,
+          price: product.price,
+          originalPrice: product.oldPrice,
+          discountPercent: product.discountPercent ?? 0,
+          image: product.image,
+        },
+        1,
+      );
+    }
 
     setAdded(true);
   }
@@ -207,46 +233,36 @@ export default function HomeProductCard({
           )}
         </div>
 
-        {/* PRODUCT ACTION */}
-        {hasVariants && isAvailable ? (
-          <Link
-            href={`/products/${product.slug}`}
-            className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#470d20] bg-[#470d20] px-3 py-3 font-mono text-[8px] tracking-[0.12em] text-[#f1e8d8] uppercase transition-all duration-300 hover:border-[#64152f] hover:bg-[#64152f] sm:text-[9px]"
-          >
-            <ArrowUpRight size={14} />
-            VIEW OPTIONS
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={handleAddToBag}
-            disabled={!isAvailable}
-            className={`mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-3 py-3 font-mono text-[8px] tracking-[0.12em] uppercase transition-all duration-300 sm:text-[9px] ${
-              !isAvailable
-                ? "cursor-not-allowed border border-[#8b6d66]/25 bg-[#e8dece] text-[#8b6d66]"
-                : added
-                  ? "border border-[#64152f] bg-[#64152f] text-[#f1e8d8]"
-                  : "border border-[#470d20] bg-[#470d20] text-[#f1e8d8] hover:border-[#64152f] hover:bg-[#64152f]"
-            }`}
-          >
-            {!isAvailable ? (
-              <>
-                <ShoppingBag size={14} />
-                OUT OF STOCK
-              </>
-            ) : added ? (
-              <>
-                <Check size={14} className="text-[#e1cdb2]" />
-                {isBackorder ? "PRE-ORDER ADDED" : "ADDED TO BAG"}
-              </>
-            ) : (
-              <>
-                <ShoppingBag size={14} />
-                {isBackorder ? "PRE-ORDER" : "ADD TO BAG"}
-              </>
-            )}
-          </button>
-        )}
+        {/* ADD TO BAG / PRE-ORDER */}
+        <button
+          type="button"
+          onClick={handleAddToBag}
+          disabled={!canAddToBag}
+          className={`mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-3 py-3 font-mono text-[8px] tracking-[0.12em] uppercase transition-all duration-300 sm:text-[9px] ${
+            !canAddToBag
+              ? "cursor-not-allowed border border-[#8b6d66]/25 bg-[#e8dece] text-[#8b6d66]"
+              : added
+                ? "border border-[#64152f] bg-[#64152f] text-[#f1e8d8]"
+                : "border border-[#470d20] bg-[#470d20] text-[#f1e8d8] hover:border-[#64152f] hover:bg-[#64152f]"
+          }`}
+        >
+          {!canAddToBag ? (
+            <>
+              <ShoppingBag size={14} />
+              OUT OF STOCK
+            </>
+          ) : added ? (
+            <>
+              <Check size={14} className="text-[#e1cdb2]" />
+              {isBackorder ? "PRE-ORDER ADDED" : "ADDED TO BAG"}
+            </>
+          ) : (
+            <>
+              <ShoppingBag size={14} />
+              {isBackorder ? "PRE-ORDER" : "ADD TO BAG"}
+            </>
+          )}
+        </button>
       </div>
 
       {/* FLY-TO-CART PRODUCT IMAGE */}

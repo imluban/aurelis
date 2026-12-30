@@ -1,3 +1,13 @@
+export type ProductVariant = {
+  id: string;
+  name: string;
+  price: number | null;
+  oldPrice: number | null;
+  discountPercent: number;
+  stockQuantity: number;
+  image: string | null;
+};
+
 export type Product = {
   id: string;
   name: string;
@@ -32,9 +42,6 @@ export type Product = {
   attributes?: ProductAttribute[];
   tags?: string[];
 
-  // True when the product has at least one active variant.
-  hasVariants?: boolean;
-
   isFeatured?: boolean;
   isNewArrival?: boolean;
   isBestseller?: boolean;
@@ -42,6 +49,10 @@ export type Product = {
   allowBackorder?: boolean;
   stockQuantity?: number;
   lowStockThreshold?: number;
+
+  // Variant information used by storefront product cards.
+  hasVariants?: boolean;
+  defaultVariant?: ProductVariant | null;
 
   productType?: "physical" | "digital";
   weightGrams?: number | null;

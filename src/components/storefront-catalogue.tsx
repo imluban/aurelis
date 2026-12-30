@@ -75,8 +75,13 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
 
   const isSoldOut = product.availability === "SOLD OUT";
   const isBackorder = product.availability === "AVAILABLE ON BACKORDER";
-  const isAvailable = !isSoldOut;
+
   const hasVariants = product.hasVariants === true;
+  const selectedVariant = product.defaultVariant ?? null;
+
+  const canAddToBag = hasVariants
+    ? selectedVariant !== null && selectedVariant.stockQuantity > 0
+    : !isSoldOut;
 
   const discountPercent = product.discountPercent ?? 0;
 
@@ -92,7 +97,7 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
   const badge = isDiscounted ? `${discountPercent}% OFF` : product.badge;
 
   function handleAddToBag() {
-    if (!isAvailable || hasVariants) return;
+    if (!canAddToBag) return;
 
     const imageElement = imageContainerRef.current;
     const cartButton = document.querySelector<HTMLElement>(
@@ -119,19 +124,39 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
       });
     }
 
-    addItem(
-      {
-        id: product.id,
-        productId: product.id,
-        variantId: null,
-        variantName: null,
-        slug: product.slug,
-        name: product.name,
-        price: product.price,
-        image: product.image,
-      },
-      1,
-    );
+    if (selectedVariant) {
+      addItem(
+        {
+          id: `${product.id}:${selectedVariant.id}`,
+          productId: product.id,
+          variantId: selectedVariant.id,
+          variantName: selectedVariant.name,
+          slug: product.slug,
+          name: product.name,
+          price: selectedVariant.price ?? product.price,
+          originalPrice: selectedVariant.oldPrice,
+          discountPercent: selectedVariant.discountPercent,
+          image: selectedVariant.image || product.image,
+        },
+        1,
+      );
+    } else {
+      addItem(
+        {
+          id: product.id,
+          productId: product.id,
+          variantId: null,
+          variantName: null,
+          slug: product.slug,
+          name: product.name,
+          price: product.price,
+          originalPrice: product.oldPrice,
+          discountPercent: product.discountPercent ?? 0,
+          image: product.image,
+        },
+        1,
+      );
+    }
 
     setAdded(true);
   }
@@ -233,46 +258,36 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
           )}
         </div>
 
-        {/* VARIANT OPTIONS / ADD TO BAG / PRE-ORDER */}
-        {hasVariants && isAvailable ? (
-          <Link
-            href={`/products/${product.slug}`}
-            className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#470d20] bg-[#470d20] px-3 py-3 font-mono text-[8px] tracking-[0.12em] text-[#f1e8d8] uppercase transition-all duration-300 hover:border-[#64152f] hover:bg-[#64152f] sm:text-[9px]"
-          >
-            <ShoppingBag size={14} />
-            VIEW OPTIONS
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={handleAddToBag}
-            disabled={!isAvailable}
-            className={`mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-3 py-3 font-mono text-[8px] tracking-[0.12em] uppercase transition-all duration-300 sm:text-[9px] ${
-              !isAvailable
-                ? "cursor-not-allowed border border-[#8b6d66]/25 bg-[#e8dece] text-[#8b6d66]"
-                : added
-                  ? "border border-[#64152f] bg-[#64152f] text-[#f1e8d8]"
-                  : "border border-[#470d20] bg-[#470d20] text-[#f1e8d8] hover:border-[#64152f] hover:bg-[#64152f]"
-            }`}
-          >
-            {!isAvailable ? (
-              <>
-                <ShoppingBag size={14} />
-                OUT OF STOCK
-              </>
-            ) : added ? (
-              <>
-                <Check size={14} className="text-[#e1cdb2]" />
-                {isBackorder ? "PRE-ORDER ADDED" : "ADDED TO BAG"}
-              </>
-            ) : (
-              <>
-                <ShoppingBag size={14} />
-                {isBackorder ? "PRE-ORDER" : "ADD TO BAG"}
-              </>
-            )}
-          </button>
-        )}
+        {/* ADD TO BAG / PRE-ORDER */}
+        <button
+          type="button"
+          onClick={handleAddToBag}
+          disabled={!canAddToBag}
+          className={`mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-3 py-3 font-mono text-[8px] tracking-[0.12em] uppercase transition-all duration-300 sm:text-[9px] ${
+            !canAddToBag
+              ? "cursor-not-allowed border border-[#8b6d66]/25 bg-[#e8dece] text-[#8b6d66]"
+              : added
+                ? "border border-[#64152f] bg-[#64152f] text-[#f1e8d8]"
+                : "border border-[#470d20] bg-[#470d20] text-[#f1e8d8] hover:border-[#64152f] hover:bg-[#64152f]"
+          }`}
+        >
+          {!canAddToBag ? (
+            <>
+              <ShoppingBag size={14} />
+              OUT OF STOCK
+            </>
+          ) : added ? (
+            <>
+              <Check size={14} className="text-[#e1cdb2]" />
+              {isBackorder ? "PRE-ORDER ADDED" : "ADDED TO BAG"}
+            </>
+          ) : (
+            <>
+              <ShoppingBag size={14} />
+              {isBackorder ? "PRE-ORDER" : "ADD TO BAG"}
+            </>
+          )}
+        </button>
       </div>
 
       {/* FLY-TO-CART PRODUCT IMAGE */}
@@ -361,15 +376,11 @@ export default function StorefrontCatalogue({
           const gap =
             Number.parseFloat(window.getComputedStyle(slider).columnGap) || 0;
 
-          // The first group plus the gap before the second group.
           const loopWidth = firstGroup.getBoundingClientRect().width + gap;
 
           if (loopWidth > 0) {
-            // Move left at approximately 34 pixels per second.
             slider.scrollLeft += elapsed * 0.065;
 
-            // Three copies ensure the browser has enough scrollable
-            // distance to reach this reset point.
             if (slider.scrollLeft >= loopWidth) {
               slider.scrollLeft -= loopWidth;
             }
@@ -675,7 +686,6 @@ export default function StorefrontCatalogue({
                 WebkitOverflowScrolling: "touch",
               }}
             >
-              {/* THREE IDENTICAL GROUPS FOR A SEAMLESS INFINITE LOOP */}
               {[0, 1, 2].map((copyIndex) => (
                 <div
                   key={copyIndex}
@@ -712,9 +722,8 @@ export default function StorefrontCatalogue({
                         href={`/categories/${category.slug}`}
                         tabIndex={copyIndex !== 0 ? -1 : undefined}
                         data-collection-card
-                        className="group/card relative isolate block aspect-video w-[88vw] max-w-[640px] shrink-0 overflow-hidden rounded-[22px] border border-[#d2bea5]/20 bg-[#350817] outline-none transition-all duration-500 hover:border-[#d2bea5]/60  focus-visible:ring-2 focus-visible:ring-[#d2bea5] focus-visible:ring-offset-4"
+                        className="group/card relative isolate block aspect-video w-[88vw] max-w-[640px] shrink-0 overflow-hidden rounded-[22px] border border-[#d2bea5]/20 bg-[#350817] outline-none transition-all duration-500 hover:border-[#d2bea5]/60 focus-visible:ring-2 focus-visible:ring-[#d2bea5] focus-visible:ring-offset-4"
                       >
-                        {/* HOMEPAGE CATEGORY IMAGE */}
                         {coverImage ? (
                           <div
                             aria-hidden="true"
@@ -728,19 +737,16 @@ export default function StorefrontCatalogue({
                           <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#64152f] via-[#350817] to-[#20040d]" />
                         )}
 
-                        {/* IMAGE OVERLAYS */}
                         <div className="absolute inset-0 z-10 bg-gradient-to-b from-[#20040d]/35 via-[#250711]/25 to-[#1c050d]/95" />
 
                         <div className="absolute inset-0 z-10 bg-gradient-to-r from-[#250711]/25 to-transparent" />
 
-                        {/* COLLECTION NUMBER */}
                         <div className="relative z-20 p-5 sm:p-7">
                           <span className="font-mono text-[9px] tracking-[0.18em] text-[#f1e8d8]/85">
                             COLLECTION / {String(index + 1).padStart(2, "0")}
                           </span>
                         </div>
 
-                        {/* CATEGORY INFORMATION */}
                         <div className="absolute right-5 bottom-5 left-5 z-20 sm:right-8 sm:bottom-7 sm:left-8">
                           <div className="mb-3 flex items-center gap-3">
                             <span className="h-px w-8 bg-[#d2bea5]" />

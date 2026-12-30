@@ -8,6 +8,7 @@ import {
   type Product,
   type ProductAttribute,
   type ProductImage,
+  type ProductVariant,
 } from "@/lib/products";
 
 export type StorefrontCategory = {
@@ -230,13 +231,30 @@ function mapProduct(
   const stockQuantity = numberValue(row.stock_quantity);
   const allowBackorder = booleanValue(row.allow_backorder);
 
-  const hasVariants = productVariants.length > 0;
+  const sortedVariants = [...productVariants].sort(
+    (a, b) => a.sortOrder - b.sortOrder,
+  );
 
-  // A product with variants is in stock if at least one active variant
-  // has available stock. Backorder-only products are kept separate.
-  const hasAvailableVariant = productVariants.some(
+  const hasVariants = sortedVariants.length > 0;
+
+  // The first active variant with stock is the default card selection.
+  const firstAvailableVariant = sortedVariants.find(
     (variant) => variant.stockQuantity > 0,
   );
+
+  const defaultVariant: ProductVariant | null = firstAvailableVariant
+    ? {
+        id: firstAvailableVariant.id,
+        name: firstAvailableVariant.name,
+        price: firstAvailableVariant.price,
+        oldPrice: firstAvailableVariant.oldPrice,
+        discountPercent: firstAvailableVariant.discountPercent,
+        stockQuantity: firstAvailableVariant.stockQuantity,
+        image: firstAvailableVariant.image,
+      }
+    : null;
+
+  const hasAvailableVariant = Boolean(firstAvailableVariant);
 
   const isInStock = hasVariants ? hasAvailableVariant : stockQuantity > 0;
 
@@ -292,7 +310,6 @@ function mapProduct(
     description: stringValue(row.description),
     details,
 
-    // Approved customer review information.
     reviewCount: reviewStats.reviewCount,
     averageRating: reviewStats.averageRating,
 
@@ -307,9 +324,6 @@ function mapProduct(
       ? row.tags.filter((tag): tag is string => typeof tag === "string")
       : [],
 
-    // Expose active variant availability to storefront product cards.
-    hasVariants,
-
     isFeatured,
     isNewArrival,
     isBestseller,
@@ -317,6 +331,9 @@ function mapProduct(
     allowBackorder,
     stockQuantity,
     lowStockThreshold: numberValue(row.low_stock_threshold),
+
+    hasVariants,
+    defaultVariant,
 
     productType: row.product_type === "digital" ? "digital" : "physical",
 
@@ -379,7 +396,6 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
         .eq("is_active", true)
         .order("sort_order", { ascending: true }),
 
-      // Only approved reviews are included in public ratings.
       supabase
         .from("product_reviews")
         .select("product_id, rating")
@@ -405,8 +421,6 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
       };
     }
 
-    // Review data is optional. A review-query failure should not
-    // prevent the product catalogue from loading.
     if (reviewsResult.error) {
       console.error("Product review query error:", reviewsResult.error);
     }
@@ -419,7 +433,6 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
       categories.map((category) => [category.id, category.name]),
     );
 
-    // Group product images.
     const imagesByProduct = new Map<string, ProductImage[]>();
 
     for (const row of (imagesResult.data ?? []) as DatabaseRow[]) {
@@ -437,7 +450,6 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
       imagesByProduct.set(productId, current);
     }
 
-    // Group product attributes.
     const attributesByProduct = new Map<string, ProductAttribute[]>();
 
     for (const row of (attributesResult.data ?? []) as DatabaseRow[]) {
@@ -455,7 +467,6 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
       attributesByProduct.set(productId, current);
     }
 
-    // Group active product variants.
     const variantsByProduct = new Map<string, StorefrontVariant[]>();
 
     const allVariants = ((variantsResult.data ?? []) as VariantRow[]).map(
@@ -469,7 +480,6 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
       variantsByProduct.set(variant.productId, current);
     }
 
-    // Calculate approved review counts and average ratings.
     const reviewTotals = new Map<
       string,
       { count: number; totalRating: number }
@@ -503,7 +513,6 @@ export async function getStorefrontCatalogue(): Promise<StorefrontCatalogue> {
       });
     }
 
-    // Build the final storefront product catalogue.
     const products = ((productsResult.data ?? []) as ProductRow[])
       .filter((row) => isPublished(row, now))
       .map((row) => {
@@ -566,13 +575,9 @@ export async function getStorefrontProductBySlug(slug: string) {
     .filter((variant) => variant.productId === product.id)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
-  // Build recommendations from every published product that has
-  // actual stock. Prefer the same category, then include other categories.
   const inStockProducts = catalogue.products.filter((item) => {
     if (item.id === product.id) return false;
 
-    // Use the mapped availability, which accounts for active variants
-    // and product-level stock.
     return item.availability === "IN STOCK";
   });
 
