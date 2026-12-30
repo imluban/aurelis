@@ -71,8 +71,12 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
   const imageContainerRef = useRef<HTMLDivElement>(null);
 
   const isSoldOut = product.availability === "SOLD OUT";
-  const isBackorder = product.availability === "AVAILABLE ON BACKORDER";
-  const isAvailable = !isSoldOut;
+  const isBackorder =
+    product.availability === "AVAILABLE ON BACKORDER" && !product.hasVariants;
+
+  const hasSelectableVariant = !product.hasVariants || !!product.defaultVariant;
+
+  const isAvailable = !isSoldOut && hasSelectableVariant;
 
   const discountPercent = product.discountPercent ?? 0;
 
@@ -89,6 +93,10 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
 
   function handleAddToBag() {
     if (!isAvailable) return;
+
+    const variant = product.hasVariants ? product.defaultVariant : null;
+
+    if (product.hasVariants && !variant) return;
 
     const imageElement = imageContainerRef.current;
     const cartButton = document.querySelector<HTMLElement>(
@@ -116,16 +124,31 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
     }
 
     addItem(
-      {
-        id: product.id,
-        productId: product.id,
-        variantId: null,
-        variantName: null,
-        slug: product.slug,
-        name: product.name,
-        price: product.price,
-        image: product.image,
-      },
+      variant
+        ? {
+            id: `${product.id}:${variant.id}`,
+            productId: product.id,
+            variantId: variant.id,
+            variantName: variant.name,
+            slug: product.slug,
+            name: product.name,
+            price: variant.price ?? product.price,
+            originalPrice: variant.oldPrice,
+            discountPercent: variant.discountPercent,
+            image: variant.image || product.image,
+          }
+        : {
+            id: product.id,
+            productId: product.id,
+            variantId: null,
+            variantName: null,
+            slug: product.slug,
+            name: product.name,
+            price: product.price,
+            originalPrice: product.oldPrice,
+            discountPercent: product.discountPercent ?? 0,
+            image: product.image,
+          },
       1,
     );
 
