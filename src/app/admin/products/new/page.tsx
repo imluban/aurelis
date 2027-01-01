@@ -32,6 +32,11 @@ import ProductVariantsEditor, {
 type Category = {
   id: string;
   name: string;
+  slug: string;
+  description: string | null;
+  image_url: string | null;
+  sort_order: number;
+  is_active: boolean;
 };
 
 type GalleryImage = {
@@ -238,7 +243,7 @@ export default function NewProductPage() {
 
     supabase
       .from("categories")
-      .select("id, name")
+      .select("id, name, slug, description, image_url, sort_order, is_active")
       .eq("is_active", true)
       .order("sort_order", { ascending: true })
       .then(({ data, error: categoryError }) => {
@@ -992,6 +997,15 @@ export default function NewProductPage() {
                     </option>
                   ))}
                 </select>
+
+                {categoryId && (
+                  <p className="mt-2 text-[11px] text-[#350817]/50">
+                    {
+                      categories.find((category) => category.id === categoryId)
+                        ?.description
+                    }
+                  </p>
+                )}
               </div>
 
               <div className="sm:col-span-2">
