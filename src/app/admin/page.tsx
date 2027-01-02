@@ -45,9 +45,9 @@ const managementCards = [
   },
   {
     title: "Categories",
-    description: "Organise your store collections.",
+    description: "Create, organise and manage your store collections.",
+    href: "/admin/categories",
     icon: Layers3,
-    badge: "COMING NEXT",
   },
   {
     title: "Orders",
@@ -57,9 +57,9 @@ const managementCards = [
   },
   {
     title: "Media library",
-    description: "Product image management — coming next.",
+    description: "Upload, browse and manage your store images.",
+    href: "/admin/media",
     icon: ImageIcon,
-    badge: "COMING NEXT",
   },
 ];
 
@@ -78,16 +78,10 @@ function ManagementCardContent({
       <div className="flex items-start justify-between">
         <Icon size={25} strokeWidth={1.3} className="!text-[#f1e8d8]" />
 
-        {card.href ? (
-          <ArrowUpRight
-            size={20}
-            className="!text-[#f1e8d8] transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
-          />
-        ) : (
-          <span className="rounded-full border border-[#f1e8d8]/30 bg-[#f1e8d8]/10 px-3 py-1.5 font-mono text-[9px] tracking-[0.15em] !text-[#f1e8d8]">
-            {card.badge}
-          </span>
-        )}
+        <ArrowUpRight
+          size={20}
+          className="!text-[#f1e8d8] transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
+        />
       </div>
 
       <div>
@@ -295,21 +289,15 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">
-            {managementCards.map((card) =>
-              card.href ? (
-                <Link
-                  key={card.title}
-                  href={card.href}
-                  className={managementCardClass}
-                >
-                  <ManagementCardContent card={card} />
-                </Link>
-              ) : (
-                <div key={card.title} className={managementCardClass}>
-                  <ManagementCardContent card={card} />
-                </div>
-              ),
-            )}
+            {managementCards.map((card) => (
+              <Link
+                key={card.title}
+                href={card.href}
+                className={managementCardClass}
+              >
+                <ManagementCardContent card={card} />
+              </Link>
+            ))}
           </div>
         </section>
 
