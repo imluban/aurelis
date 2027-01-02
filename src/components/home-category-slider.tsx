@@ -29,7 +29,7 @@ function MobileCategoryCard({
     (product) => product.category === category.name,
   );
 
-  const coverImage = categoryCovers[category.slug];
+  const coverImage = category.imageUrl || categoryCovers[category.slug] || null;
 
   const imagePosition =
     category.slug === "fashion-accessories" ? "center 50%" : "center";

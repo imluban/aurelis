@@ -100,7 +100,9 @@ export default function AdminDashboardPage() {
     categories: 0,
     orders: 0,
   });
+
   const [loading, setLoading] = useState(true);
+  const [statsError, setStatsError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
 
@@ -108,56 +110,64 @@ export default function AdminDashboardPage() {
     let active = true;
 
     async function loadDashboard() {
-      const supabase = createClient();
+      try {
+        const supabase = createClient();
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser();
 
-      if (!user) {
-        router.replace("/admin/login");
-        return;
+        if (authError || !user) {
+          router.replace("/admin/login");
+          return;
+        }
+
+        setAdminEmail(user.email ?? "Administrator");
+
+        const response = await fetch("/api/admin/stats", {
+          cache: "no-store",
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) {
+            await supabase.auth.signOut();
+            router.replace("/admin/login?error=unauthorized");
+            return;
+          }
+
+          throw new Error(
+            result.error || "Unable to load dashboard statistics.",
+          );
+        }
+
+        if (!active) return;
+
+        setStats({
+          products: result.stats.products,
+          categories: result.stats.categories,
+          orders: result.stats.orders,
+        });
+      } catch (error) {
+        if (!active) return;
+
+        console.error("Dashboard loading error:", error);
+
+        setStatsError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load dashboard statistics.",
+        );
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
       }
-
-      const { data: admin } = await supabase
-        .from("admin_users")
-        .select("user_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (!admin) {
-        await supabase.auth.signOut();
-        router.replace("/admin/login?error=unauthorized");
-        return;
-      }
-
-      const [products, categories, orders] = await Promise.all([
-        supabase.from("products").select("id", {
-          count: "exact",
-          head: true,
-        }),
-        supabase.from("categories").select("id", {
-          count: "exact",
-          head: true,
-        }),
-        supabase.from("orders").select("id", {
-          count: "exact",
-          head: true,
-        }),
-      ]);
-
-      if (!active) return;
-
-      setAdminEmail(user.email ?? "Administrator");
-      setStats({
-        products: products.count ?? 0,
-        categories: categories.count ?? 0,
-        orders: orders.count ?? 0,
-      });
-      setLoading(false);
     }
 
-    loadDashboard();
+    void loadDashboard();
 
     return () => {
       active = false;
@@ -246,6 +256,12 @@ export default function AdminDashboardPage() {
             </p>
           </div>
         </div>
+
+        {statsError && (
+          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            Could not load dashboard statistics: {statsError}
+          </div>
+        )}
 
         <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {statCards.map((stat) => {

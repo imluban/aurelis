@@ -16,6 +16,7 @@ export type StorefrontCategory = {
   name: string;
   slug: string;
   description: string;
+  imageUrl: string | null;
   sortOrder: number;
 };
 
@@ -117,6 +118,7 @@ function mapCategory(row: CategoryRow): StorefrontCategory {
     name: row.name,
     slug: row.slug,
     description: stringValue(row.description),
+    imageUrl: nullableString(row.image_url),
     sortOrder: numberValue(row.sort_order),
   };
 }
@@ -237,7 +239,6 @@ function mapProduct(
 
   const hasVariants = sortedVariants.length > 0;
 
-  // The first active variant with stock is the default card selection.
   const firstAvailableVariant = sortedVariants.find(
     (variant) => variant.stockQuantity > 0,
   );
